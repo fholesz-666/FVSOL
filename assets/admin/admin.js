@@ -9,7 +9,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 import * as core from "../zakazky/core.js";
 import { createData } from "./data.js";
 import { SiteMap } from "../zakazky/map.js";
-import { viewPrehled } from "./prehled.js";
+import { Kancelar } from "./kancelar.js";
 
 const D = createData();
 const $ = (s, r = document) => r.querySelector(s);
@@ -23,15 +23,16 @@ const ls = { get() { try { return JSON.parse(localStorage.getItem(LSK) || "{}");
 const S = {
   user: null, view: "login", orders: [], filters: { service: "", status: "", phase: "open", q: "", drafts: false, ...ls.get() },
   detail: null, companies: [], templates: [], busy: false, loginError: "", tab: "orders", link: "", keys: null, usage: null,
-  snap: undefined, prehled: { f: "aktivni", q: "", open: {} },
 };
 
 const app = $("#app");
+const K = new Kancelar(D, flash);
 const mapEl = document.createElement("div");
 mapEl.className = "a-map";
 const map = new SiteMap(mapEl, {});
 
 function flash(msg, err = false) {
+  if (!msg) return;
   let box = document.getElementById("flashes");
   if (!box) {
     box = document.createElement("div");
@@ -79,8 +80,7 @@ function route() {
 async function loadPrehled() {
   S.view = "prehled";
   render();
-  await guard(async () => { S.snap = await D.agentSnapshot(); });
-  render();
+  await K.load();
 }
 
 async function start() {
@@ -140,7 +140,7 @@ function render() {
   $(".a-tabs").hidden = !S.user;
   if (S.view === "login") app.innerHTML = viewLogin();
   else if (S.view === "denied") app.innerHTML = `<div class="panel login"><h1>Bez přístupu</h1><p>Účet ${esc(S.user?.email)} nemá přístup do administrace zakázek.</p><button class="btn" data-act="logout">Odhlásit</button></div>`;
-  else if (S.view === "prehled") app.innerHTML = S.snap === undefined ? `<p>Načítám…</p>` : viewPrehled(S.snap, S.prehled);
+  else if (S.view === "prehled") { if (K.el.parentNode !== app || app.childNodes.length !== 1) { app.innerHTML = ""; app.appendChild(K.el); } K.render(); }
   else if (S.view === "list") app.innerHTML = viewList();
   else if (S.view === "detail") app.innerHTML = S.detail ? viewDetail() : `<p>Načítám…</p>`;
   else if (S.view === "templates") app.innerHTML = viewTemplates();
@@ -502,15 +502,7 @@ app.addEventListener("submit", async (e) => {
 });
 
 app.addEventListener("input", (e) => {
-  if (e.target.id === "p-q") {
-    S.prehled.q = e.target.value;
-    const pos = e.target.selectionStart;
-    render();
-    const i = $("#p-q");
-    i.focus();
-    i.setSelectionRange(pos, pos);
-    return;
-  }
+  if (K.el.contains(e.target)) return;
   if (e.target.dataset.f === "q") {
     S.filters.q = e.target.value;
     ls.set({ ...S.filters, q: "" });
@@ -523,6 +515,7 @@ app.addEventListener("input", (e) => {
 });
 
 app.addEventListener("change", async (e) => {
+  if (K.el.contains(e.target)) return;
   const t = e.target;
   if (t.dataset.f && t.dataset.f !== "q") {
     S.filters[t.dataset.f] = t.type === "checkbox" ? t.checked : t.value;
@@ -540,16 +533,15 @@ app.addEventListener("change", async (e) => {
 });
 
 app.addEventListener("keydown", (e) => {
+  if (K.el.contains(e.target)) return;
   if (e.key === "Enter" && e.target.matches("tr.row")) location.hash = `#z=${e.target.dataset.open}`;
 });
 
 app.addEventListener("click", async (e) => {
+  if (K.el.contains(e.target)) return;
   const t = e.target.closest("button, tr.row, a");
   if (!t) return;
   if (t.matches("tr.row")) { location.hash = `#z=${t.dataset.open}`; return; }
-  if (t.dataset.pf) { S.prehled.f = t.dataset.pf; return render(); }
-  if (t.dataset.pt) { S.prehled.open[t.dataset.pt] = !S.prehled.open[t.dataset.pt]; return render(); }
-  if (t.dataset.act === "prehled-refresh") return loadPrehled();
   const o = S.detail?.order;
   const act = t.dataset.act;
 

@@ -31,6 +31,30 @@ export function createData() {
     async agentSnapshot() {
       return must(await sb.from("agent_snapshot").select("data,updated_at").eq("id", 1).maybeSingle());
     },
+    // Příkazy pro agenta na PC (provede je do pár sekund, když PC běží; jinak po zapnutí).
+    async prikaz(cesta, data, popis) {
+      return must(await sb.from("agent_prikazy").insert({ cesta, data, popis: popis ? String(popis).slice(0, 300) : null }).select("id,stav").single());
+    },
+    async prikazy(ids) {
+      return must(await sb.from("agent_prikazy").select("id,cesta,data,popis,stav,vysledek,vytvoreno,vyrizeno").in("id", ids));
+    },
+    async cekajici() {
+      return must(await sb.from("agent_prikazy").select("id,cesta,data,popis,vytvoreno").eq("stav", "ceka").order("id"));
+    },
+    async posledniPrikazy() {
+      return must(await sb.from("agent_prikazy").select("id,popis,stav,vysledek,vyrizeno").neq("stav", "ceka").order("id", { ascending: false }).limit(15));
+    },
+    async agentUrl(path) {
+      const { data, error } = await sb.storage.from("agent-soubory").createSignedUrl(path, 900);
+      if (error) throw new Error(error.message);
+      return data.signedUrl;
+    },
+    async nahrajOpravu(file) {
+      if (file.size > 50 * 1048576) throw new Error("Soubor je větší než 50 MB.");
+      const path = `nahrane/${crypto.randomUUID()}-${safe(file.name)}`;
+      must(await sb.storage.from("agent-soubory").upload(path, file, { upsert: false, contentType: file.type || undefined }));
+      return path;
+    },
     async isStaff() {
       const { data } = await sb.from("staff").select("email").limit(1);
       return !!data?.length;
