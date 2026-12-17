@@ -266,7 +266,7 @@ export class Kancelar {
          <button type="button" class="btn btn-xs" data-k="zaloz-slozku">Založit novou složku</button>
          <span class="p-muted">(Zakázky\\${esc(z.firma || "Přímí klienti")}\\…)</span></p>`;
     return `${cek.length ? `<p class="k-ceka-box">⏳ ${cek.length} ${cek.length === 1 ? "změna čeká" : "změn čeká"} na PC${this.online ? " – provede se do pár sekund" : " – PC je vypnuté, provede se po zapnutí"}.</p>` : ""}
-      ${this.viewCoDal(z)}
+      ${this.viewCoDal(z)}${this.viewPredano(z)}
       <section class="k-sec"><h3>Stav</h3><div class="k-stavy">${stavBtns}</div>${vyf}${krok}</section>
       <section class="k-sec"><h3>Složka a soubory</h3>${slozka}${this.viewSoubory(z)}</section>
       ${this.viewKontrola(z)}
@@ -297,10 +297,31 @@ export class Kancelar {
     </section>`;
   }
 
+  viewPredano(z) {
+    if (!["predano", "hotovo_ceka"].includes(z.stav)) return "";
+    const h = z.historie || {};
+    const formP = this.ui.pripominky === z.id;
+    return `<section class="k-sec k-codal"><h3>Předáno – čeká na klienta</h3>
+      <p>${z.predano_dne ? `Předáno ${esc(den(z.predano_dne))}` : "Předáno"}${h.pripominky ? ` · připomínky ${h.pripominky}×` : ""}${h.potvrzeno ? " · <b>klient potvrdil</b>" : ""}.
+        Připomínky z mailu agent pozná sám, vrátí zakázku a předá je do Claude. Tady to můžeš udělat ručně.</p>
+      <div class="k-fa">
+        <button type="button" class="btn btn-sm" data-k="pripominky">🔁 Přišly připomínky</button>
+        <button type="button" class="btn btn-sm ${h.potvrzeno ? "btn-dark" : ""}" data-k="nova-f" data-v="${z.id}">🧾 Klient potvrdil – vystavit fakturu</button>
+      </div>
+      ${formP ? `<form class="k-kon" data-form="pripominky" data-id="${z.id}">
+        <textarea class="input" name="text" rows="3" placeholder="Co klient připomínkuje (nepovinné)"></textarea>
+        <button class="btn btn-sm btn-dark">Vrátit do rozpracovaných</button>
+        <button type="button" class="btn btn-sm p-ghost" data-k="pripominky-zrus">Zrušit</button>
+        <p class="p-muted">Předávku připomínek do Claude uděláš v Telegramu u mailu (tlačítko FVE/LPS/DSPS).</p></form>` : ""}
+    </section>`;
+  }
+
   viewKontrola(z) {
     const k = z.kontrola;
-    if (!k || !k.vykresy && !k.tz_pdf) return "";
-    const ok = !k.bez_pdf.length && !k.pdf_starsi.length && k.tz_pdf;
+    if (!k || !k.vykresy && !k.tz_pdf && !(k.chybi || []).length) return "";
+    const chybi = k.chybi || [];
+    const ok = !k.bez_pdf.length && !k.pdf_starsi.length && k.tz_pdf && !chybi.length;
+    const TYP = { fve: "FVE", lps: "LPS", dsps: "DSPS" };
     const li = (t, list) => list.length ? `<li class="k-warn">⚠ ${t}: ${list.length}<ul>${list.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></li>` : "";
     return `<section class="k-sec"><h3>Kontrola před předáním</h3>
       <ul class="k-check">
@@ -308,6 +329,10 @@ export class Kancelar {
         ${li("Výkres nemá PDF", k.bez_pdf)}
         ${li("PDF je starší než výkres (možná neaktuální)", k.pdf_starsi)}
         <li class="${k.tz_pdf ? "k-ok" : "k-warn"}">${k.tz_pdf ? "✓ Technická zpráva v PDF je" : "⚠ Nenašel jsem technickou zprávu v PDF"}</li>
+        ${k.uplnost_kontrolovano ? (chybi.length
+          ? `<li class="k-warn">⚠ Úplnost (${TYP[k.typ] || ""}) – nenašel jsem:<ul>${chybi.map((c) => `<li>${esc(c)}</li>`).join("")}</ul></li>`
+          : `<li class="k-ok">✓ Úplnost (${TYP[k.typ] || ""}) – všechny části jsou</li>`) : ""}
+        ${k.mimo_standard ? `<li class="p-muted">ℹ ${k.mimo_standard} PDF mimo nové pojmenování (část-číslo_název_Rev.nn), např. ${esc((k.mimo_ukazka || []).slice(0, 2).join(", "))}</li>` : ""}
       </ul>${ok ? `<p class="k-ok">Vypadá to připravené k předání.</p>` : ""}</section>`;
   }
 
@@ -484,7 +509,7 @@ export class Kancelar {
   /* ------------------------------------------------------------ události */
   zavri() {
     if (!this.ui.detail && !this.ui.novaZ && !this.ui.novaF) return;
-    Object.assign(this.ui, { detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null, browse: null, nabidka: null });
+    Object.assign(this.ui, { detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null, browse: null, nabidka: null, pripominky: null });
     this.render();
   }
 
@@ -558,6 +583,8 @@ export class Kancelar {
         const f = (this.d.faktury || []).find((x) => String(x.id) === t.dataset.id);
         return this.prikaz("/api/faktura/upominka", { id: f.id }, `Upomínka ${f.cislo}`);
       }
+      case "pripominky": this.ui.pripominky = z.id; return this.render();
+      case "pripominky-zrus": this.ui.pripominky = null; return this.render();
       case "nabidka": this.ui.nabidka = z.id; return this.render();
       case "nabidka-zrus": this.ui.nabidka = null; return this.render();
       case "zacit": return this.prikaz("/api/zakazka", { id: z.id, krok: 2 }, `${this.nazev(z)}: začínám vypracovávat`);
@@ -618,6 +645,10 @@ export class Kancelar {
       case "nabidka": {
         this.ui.nabidka = null;
         return this.prikaz("/agent/nabidka", { id: z.id, cena: fd.cena.trim(), termin: fd.termin.trim(), komu: fd.komu.trim(), text: fd.text.trim() }, `Nabídka ${this.nazev(z)}`);
+      }
+      case "pripominky": {
+        this.ui.pripominky = null;
+        return this.prikaz("/agent/pripominky", { id: z.id, text: fd.text.trim() }, `${this.nazev(z)}: připomínky`);
       }
       case "balicek": {
         const soubory = [...this.vyber].filter((k) => k.startsWith(z.id + "|")).map((k) => k.slice(String(z.id).length + 1));
