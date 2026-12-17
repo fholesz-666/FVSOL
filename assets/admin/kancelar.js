@@ -41,6 +41,7 @@ export class Kancelar {
     this.cekaji = [];      // příkazy čekající na PC
     this.sleduj = new Map(); // id příkazu → {popis, onDone}
     this.listing = new Map(); // "zakázka:cesta" → obsah složky z PC
+    this.vyber = new Set();    // "zakázka|cesta" – soubory do předávacího balíčku
     this.el.addEventListener("click", (e) => this.onClick(e));
     this.el.addEventListener("submit", (e) => this.onSubmit(e));
     this.el.addEventListener("input", (e) => this.onInput(e));
@@ -145,6 +146,7 @@ export class Kancelar {
       .map(([k, l]) => `<button type="button" class="k-tab" data-k="tab" data-v="${k}" aria-pressed="${this.ui.tab === k}">${l}${k === "ukoly" && (this.d.ukoly || []).length ? ` <small>${this.d.ukoly.length}</small>` : ""}</button>`).join("");
     const head = `<div class="p-head"><h1>Kancelář</h1>
       <span class="p-pc ${this.online ? "on" : "off"}"><i></i>${esc(pc)}</span>${cek}
+      ${this.zalohaInfo()}
       <span class="k-grow"></span>
       <button class="btn btn-sm" data-k="refresh">Obnovit</button>
       <button class="btn btn-sm btn-dark" data-k="nova-z">+ Nová zakázka</button></div>
@@ -156,6 +158,14 @@ export class Kancelar {
     return head + body + this.viewModal()
       + `<datalist id="k-slozky">${(this.d.slozky || []).map((s) => `<option value="${esc(s)}">`).join("")}</datalist>`
       + `<datalist id="k-klienti">${[...new Set([...(this.d.klienti || []).map((k) => k.nazev), ...(this.d.zakazky || []).map((z) => z.klient)].filter(Boolean))].map((k) => `<option value="${esc(k)}">`).join("")}</datalist>`;
+  }
+
+  zalohaInfo() {
+    const z = this.d.zaloha;
+    if (!z || !z.cas) return "";
+    const stari = (Date.now() - new Date(z.cas).getTime()) / 3600000;
+    const ok = z.ok && stari < 36;
+    return `<span class="p-pc ${ok ? "on" : "off"}" title="${esc(z.chyba || `zkopírováno ${z.kopirovano || 0} souborů, volno ${z.volno_gb ?? "?"} GB`)}"><i></i>${ok ? `Záloha D: ${esc(pred(z.cas))}` : "⚠ Záloha D: neproběhla"}</span>`;
   }
 
   /* --------------------------- zakázky */
@@ -191,6 +201,7 @@ export class Kancelar {
     const list = (this.d.zakazky || [])
       .filter((z) => this.ui.f === "vse" || (VE_FILTRU[this.ui.f] || []).includes(z.stav))
       .filter((z) => !q || [z.kod, z.nazev, z.klient, z.slozka, z.aliasy].join(" ").toLowerCase().includes(q))
+      .filter((z) => !this.ui.firma || z.firma === this.ui.firma)
       .sort((a, b) => String(b.zmeneno || "").localeCompare(String(a.zmeneno || "")));
     const filtry = FILTRY.map(([k, l]) => `<button type="button" class="p-filter" data-k="filtr" data-v="${k}" aria-pressed="${this.ui.f === k}">${l}</button>`).join("");
     const radky = list.map((z) => {
@@ -199,7 +210,7 @@ export class Kancelar {
       return `<article class="p-row k-row" data-k="detail" data-v="${z.id}" tabindex="0" role="button" aria-label="Otevřít ${esc(z.nazev)}">
         <div class="p-main">
           <div class="p-title">${z.kod ? `<span class="p-kod">${esc(z.kod)}</span>` : ""}${esc(this.nazev(z))}</div>
-          <div class="p-meta">${[z.klient, TYPY[z.oddeleni] && z.oddeleni !== "obecne" ? TYPY[z.oddeleni] : "", z.termin ? "termín " + den(z.termin) : ""].filter(Boolean).map(esc).join(" · ")}</div>
+          <div class="p-meta">${[z.firma && z.firma !== "Přímí klienti" ? z.firma : "", z.klient, TYPY[z.oddeleni] && z.oddeleni !== "obecne" ? TYPY[z.oddeleni] : "", z.termin ? "termín " + den(z.termin) : ""].filter(Boolean).map(esc).join(" · ")}</div>
           ${z.poznamka ? `<div class="p-note">${esc(z.poznamka)}</div>` : ""}
           ${fakt ? `<div class="p-meta">${fakt}</div>` : ""}
           <div class="p-obsah">${this.chips(z)}</div>
@@ -207,11 +218,13 @@ export class Kancelar {
         <div class="p-side">
           <span class="p-st ${STAV_TRIDA[z.stav] || ""}">${esc(this.stavy()[z.stav] || z.stav)}</span>
           ${ceka ? `<span class="k-ceka">⏳ čeká na PC</span>` : ""}
+          ${z.doporuceni ? `<span class="k-novy">Nová – co dál?</span>` : ""}
         </div>
       </article>`;
     }).join("");
     return this.souhrn() + `<div class="p-bar"><div class="p-filters">${filtry}</div>
-      <input class="input" id="k-q" value="${esc(this.ui.q)}" placeholder="Hledat zakázku, klienta, složku…" aria-label="Hledat"></div>
+      <div class="k-search"><select class="select" data-k="firma" aria-label="Firma"><option value="">Všechny firmy</option>${[...new Set((this.d.zakazky || []).map((z) => z.firma).filter(Boolean))].sort((a, b) => a.localeCompare(b, "cs")).map((f) => `<option ${this.ui.firma === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>
+      <input class="input" id="k-q" value="${esc(this.ui.q)}" placeholder="Hledat zakázku, klienta, složku…" aria-label="Hledat"></div></div>
       <section class="p-list">${radky || `<div class="panel"><p>Žádná zakázka v tomhle výběru.</p></div>`}</section>`;
   }
 
@@ -249,21 +262,71 @@ export class Kancelar {
     const krok = Object.keys(kroky).length ? `<label class="k-krok">Krok <select class="select" data-k="krok">${z.krok ? "" : `<option value="" selected>– nenastaveno –</option>`}${Object.entries(kroky).map(([k, l]) => `<option value="${k}" ${String(z.krok) === k ? "selected" : ""}>${k}. ${esc(l)}</option>`).join("")}</select></label>` : "";
     const slozka = z.slozka
       ? `<div class="k-slozka"><span title="${esc(z.slozka)}">📁 ${esc(z.slozka)}</span>${z.obsah?.existuje ? `<a class="btn btn-xs" href="${esc(fvsol(`slozka/${z.id}`))}">Otevřít na PC</a>` : `<span class="p-chip p-chip-0">na PC neexistuje</span>`}</div>`
-      : `<p class="p-muted">Složka není nastavená${z.navrh_slozky ? ` – návrh: <b>${esc(z.navrh_slozky)}</b> <button type="button" class="btn btn-xs" data-k="pouzij-navrh">Použít</button>` : ""}.</p>`;
+      : `<p class="p-muted">Složka není nastavená${z.navrh_slozky ? ` – návrh: <b>${esc(z.navrh_slozky)}</b> <button type="button" class="btn btn-xs" data-k="pouzij-navrh">Použít</button>` : ""}.
+         <button type="button" class="btn btn-xs" data-k="zaloz-slozku">Založit novou složku</button>
+         <span class="p-muted">(Zakázky\\${esc(z.firma || "Přímí klienti")}\\…)</span></p>`;
     return `${cek.length ? `<p class="k-ceka-box">⏳ ${cek.length} ${cek.length === 1 ? "změna čeká" : "změn čeká"} na PC${this.online ? " – provede se do pár sekund" : " – PC je vypnuté, provede se po zapnutí"}.</p>` : ""}
+      ${this.viewCoDal(z)}
       <section class="k-sec"><h3>Stav</h3><div class="k-stavy">${stavBtns}</div>${vyf}${krok}</section>
       <section class="k-sec"><h3>Složka a soubory</h3>${slozka}${this.viewSoubory(z)}</section>
+      ${this.viewKontrola(z)}
       <section class="k-sec"><h3>Faktury</h3>${this.fakturyZak(z)}</section>
       <section class="k-sec"><h3>Úkoly</h3>${this.ukolyZak(z)}</section>
-      <section class="k-sec"><h3>Údaje</h3>${this.formZakazka(z)}</section>`;
+      <section class="k-sec"><h3>Údaje</h3>${this.formZakazka(z)}${this.viewSloucit(z)}</section>`;
+  }
+
+  viewCoDal(z) {
+    const d = z.doporuceni;
+    if (!d) return "";
+    const nab = this.ui.nabidka === z.id;
+    return `<section class="k-sec k-codal"><h3>Co dál?</h3>
+      <p>${esc(d.text)}</p>
+      <div class="k-fa">
+        <button type="button" class="btn btn-sm ${d.akce === "nabidka" ? "btn-dark" : ""}" data-k="nabidka">Připravit nabídku</button>
+        <button type="button" class="btn btn-sm ${d.akce === "vypracovat" ? "btn-dark" : ""}" data-k="zacit">Začít vypracovávat</button>
+        <button type="button" class="btn btn-sm p-ghost" data-k="odmitnout">Nebudu dělat</button>
+      </div>
+      ${nab ? `<form class="k-form k-nab" data-form="nabidka" data-id="${z.id}">
+        <label>Cena Kč<input class="input" name="cena" inputmode="decimal" placeholder="např. 12 500"></label>
+        <label>Termín<input class="input" name="termin" placeholder="např. do 3 týdnů od objednávky"></label>
+        <label class="k-span2">Komu<input class="input" type="email" name="komu" value="${esc(z.komu || "")}"></label>
+        <label class="k-span2">Text (nech prázdné = připravím sám)<textarea class="input" name="text" rows="4"></textarea></label>
+        <div class="k-span2"><button class="btn btn-dark">Uložit nabídku do konceptů e-mailu</button>
+        <button type="button" class="btn btn-sm p-ghost" data-k="nabidka-zrus">Zrušit</button>
+        <p class="p-muted">Nic se neodešle – nabídku zkontroluješ a odešleš z pošty.</p></div></form>` : ""}
+    </section>`;
+  }
+
+  viewKontrola(z) {
+    const k = z.kontrola;
+    if (!k || !k.vykresy && !k.tz_pdf) return "";
+    const ok = !k.bez_pdf.length && !k.pdf_starsi.length && k.tz_pdf;
+    const li = (t, list) => list.length ? `<li class="k-warn">⚠ ${t}: ${list.length}<ul>${list.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></li>` : "";
+    return `<section class="k-sec"><h3>Kontrola před předáním</h3>
+      <ul class="k-check">
+        <li class="${k.bez_pdf.length ? "" : "k-ok"}">${k.bez_pdf.length ? "" : "✓ "}Výkresy (DWG): ${k.vykresy}${k.bez_pdf.length ? "" : " – všechny mají PDF"}</li>
+        ${li("Výkres nemá PDF", k.bez_pdf)}
+        ${li("PDF je starší než výkres (možná neaktuální)", k.pdf_starsi)}
+        <li class="${k.tz_pdf ? "k-ok" : "k-warn"}">${k.tz_pdf ? "✓ Technická zpráva v PDF je" : "⚠ Nenašel jsem technickou zprávu v PDF"}</li>
+      </ul>${ok ? `<p class="k-ok">Vypadá to připravené k předání.</p>` : ""}</section>`;
+  }
+
+  viewSloucit(z) {
+    const jine = (this.d.zakazky || []).filter((x) => x.id !== z.id).sort((a, b) => a.nazev.localeCompare(b.nazev, "cs"));
+    return `<details class="k-merge"><summary>Sloučit s jinou zakázkou (duplicita)</summary>
+      <form class="k-inline" data-form="sloucit" data-id="${z.id}">
+        <select class="select" name="zdroj" required><option value="">– vyber duplicitní zakázku –</option>${jine.map((x) => `<option value="${x.id}">${esc(x.nazev)}${x.klient ? " · " + esc(x.klient.slice(0, 30)) : ""}</option>`).join("")}</select>
+        <button class="btn btn-sm">Sloučit do této</button></form>
+      <p class="p-muted">Faktury, maily a úkoly vybrané zakázky se přesunou sem, její název zůstane jako další název. Soubory na disku se nemění.</p></details>`;
   }
 
   souborRadek(z, r, n, m, s) {
     const kon = this.ui.kontrola === r;
     const er = esc(r);
     const ext = (n.split(".").pop() || "").toLowerCase();
-    return `<li>
-      <div class="k-file"><span class="k-fn" title="${er}">${ext === "pdf" ? "📄" : ["dwg", "dxf"].includes(ext) ? "📐" : ["jpg", "jpeg", "png"].includes(ext) ? "🖼" : "📎"} ${esc(n)}</span>
+    const vyb = this.vyber.has(`${z.id}|${r}`);
+    return `<li class="${vyb ? "k-sel" : ""}">
+      <div class="k-file"><label class="k-pick" title="Vybrat do předávacího balíčku"><input type="checkbox" data-k="vyber" data-r="${er}" ${vyb ? "checked" : ""}></label><span class="k-fn" title="${er}">${ext === "pdf" ? "📄" : ["dwg", "dxf"].includes(ext) ? "📐" : ["jpg", "jpeg", "png"].includes(ext) ? "🖼" : "📎"} ${esc(n)}</span>
         <span class="p-muted">${[m ? den(m) : "", s ? Math.max(1, Math.round(s / 1024)) + " kB" : "", r.includes("/") && !this.ui.browse ? esc(r.split("/").slice(0, -1).join(" / ")) : ""].filter(Boolean).join(" · ")}</span></div>
       <div class="k-fa">
         <button type="button" class="btn btn-xs" data-k="nahled" data-r="${er}" data-n="${esc(n)}">${["dwg", "dxf"].includes(ext) ? "Stáhnout" : "Zobrazit"}</button>
@@ -277,6 +340,18 @@ export class Kancelar {
         <button class="btn btn-xs" name="vysledek" value="oprava">✎ K opravě</button>
         <button type="button" class="btn btn-xs p-ghost" data-k="kontrola-zrus">Zrušit</button></form>` : ""}
     </li>`;
+  }
+
+  viewVyber(z) {
+    const sel = [...this.vyber].filter((k) => k.startsWith(z.id + "|")).map((k) => k.slice(String(z.id).length + 1));
+    if (!sel.length) return `<p class="p-muted">Zaškrtni soubory a vytvoříš z nich předávací balíček (ZIP + koncept e-mailu).</p>`;
+    return `<form class="k-balicek" data-form="balicek" data-id="${z.id}">
+      <b>Vybráno ${sel.length} ${sel.length === 1 ? "soubor" : sel.length < 5 ? "soubory" : "souborů"}</b>
+      <span class="p-muted">${sel.map((r) => esc(r.split("/").pop())).join(", ")}</span>
+      <label>Komu<input class="input" type="email" name="komu" value="${esc(z.komu || "")}" placeholder="e-mail klienta"></label>
+      <label class="k-chk"><input type="checkbox" name="email" checked> připravit i koncept e-mailu s přílohou</label>
+      <div><button class="btn btn-sm btn-dark">Vytvořit předávací balíček</button>
+      <button type="button" class="btn btn-sm p-ghost" data-k="vyber-zrus">Zrušit výběr</button></div></form>`;
   }
 
   viewSoubory(z) {
@@ -295,14 +370,17 @@ export class Kancelar {
       else if (l.chyba) obsah = `<p class="p-warn-t">${esc(l.chyba)}</p>`;
       else obsah = `<ul class="k-files">${l.slozky.map((d) => `<li><button type="button" class="k-dir" data-k="browse" data-r="${esc((b.r ? b.r + "/" : "") + d.n)}">📁 ${esc(d.n)}</button></li>`).join("")}
         ${l.soubory.map((f) => this.souborRadek(z, (b.r ? b.r + "/" : "") + f.n, f.n, f.m, f.s)).join("")}
-        ${!l.slozky.length && !l.soubory.length ? `<li class="p-muted">Prázdná složka.</li>` : ""}${l.vic ? `<li class="p-muted">Zobrazeno prvních 500 souborů.</li>` : ""}</ul>`;
+        ${!l.slozky.length && !l.soubory.length ? `<li class="p-muted">Prázdná složka.</li>` : ""}${l.vic ? `<li class="p-muted">Zobrazeno prvních 500 souborů.</li>` : ""}</ul>${this.viewVyber(z)}`;
       return chips + `<div class="k-browse-head"><nav class="k-crumbs" aria-label="Cesta">${drob}</nav>
         <button type="button" class="btn btn-xs p-ghost" data-k="browse-reload">Načíst znovu</button>
         <button type="button" class="btn btn-xs p-ghost" data-k="browse-zavri">Zpět</button></div>${obsah}`;
     }
-    const pdf = (o.pdf || []).filter((f) => !/(^|\/)(archiv|old|stare|zaloha)[^/]*\//i.test(f.r)).slice(0, 8);
-    return chips + `<div class="k-browse-head"><b>Poslední PDF</b><button type="button" class="btn btn-sm" data-k="browse" data-r="">📂 Procházet celou složku</button></div>
+    const moje = o.moje || [];
+    const pdf = moje.length ? moje : (o.pdf || []).slice(0, 8);
+    return chips + `<div class="k-browse-head"><b>${moje.length ? `Moje výkresy a zprávy <span class="p-muted">(${o.moje_celkem || moje.length})</span>` : "Poslední PDF"}</b>
+        <button type="button" class="btn btn-sm" data-k="browse" data-r="">📂 Ukázat vše</button></div>
       ${pdf.length ? `<ul class="k-files">${pdf.map((f) => this.souborRadek(z, f.r, f.n, f.m, f.s)).join("")}</ul>` : `<p class="p-muted">Ve složce není žádné PDF.</p>`}
+      ${this.viewVyber(z)}
       <p class="p-muted">Soubory se otevírají přímo z PC, takže musí běžet. Opravenou verzi (třeba s poznámkami z iPhonu) nahraj přes „Nahrát opravu“: uloží se vedle originálu jako …_opraveno_datum a originál zůstane.</p>`;
   }
 
@@ -406,7 +484,7 @@ export class Kancelar {
   /* ------------------------------------------------------------ události */
   zavri() {
     if (!this.ui.detail && !this.ui.novaZ && !this.ui.novaF) return;
-    Object.assign(this.ui, { detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null, browse: null });
+    Object.assign(this.ui, { detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null, browse: null, nabidka: null });
     this.render();
   }
 
@@ -480,6 +558,14 @@ export class Kancelar {
         const f = (this.d.faktury || []).find((x) => String(x.id) === t.dataset.id);
         return this.prikaz("/api/faktura/upominka", { id: f.id }, `Upomínka ${f.cislo}`);
       }
+      case "nabidka": this.ui.nabidka = z.id; return this.render();
+      case "nabidka-zrus": this.ui.nabidka = null; return this.render();
+      case "zacit": return this.prikaz("/api/zakazka", { id: z.id, krok: 2 }, `${this.nazev(z)}: začínám vypracovávat`);
+      case "odmitnout":
+        if (!confirm("Označit zakázku jako „Nefakturuje se“ (nebudu dělat)?")) return;
+        return this.prikaz("/api/zakazka", { id: z.id, stav: "nefakturuje_se" }, `${this.nazev(z)}: nebudu dělat`);
+      case "zaloz-slozku": return this.prikaz("/agent/zaloz_slozku", { id: z.id }, `${this.nazev(z)}: nová složka`);
+      case "vyber-zrus": [...this.vyber].filter((x) => x.startsWith(z.id + "|")).forEach((x) => this.vyber.delete(x)); return this.render();
       case "pol-plus": {
         const form = t.closest("form");
         this.ui.novaF.polozky = this.polozky(form, true);
@@ -529,6 +615,22 @@ export class Kancelar {
         this.ui.kontrola = null;
         return this.prikaz("/agent/kontrola", { id: z.id, r, vysledek, text: fd.text.trim() }, `Kontrola ${n}`);
       }
+      case "nabidka": {
+        this.ui.nabidka = null;
+        return this.prikaz("/agent/nabidka", { id: z.id, cena: fd.cena.trim(), termin: fd.termin.trim(), komu: fd.komu.trim(), text: fd.text.trim() }, `Nabídka ${this.nazev(z)}`);
+      }
+      case "balicek": {
+        const soubory = [...this.vyber].filter((k) => k.startsWith(z.id + "|")).map((k) => k.slice(String(z.id).length + 1));
+        if (!this.online) return this.flash("PC je vypnuté – balíček teď nejde vytvořit.", true);
+        soubory.forEach((r) => this.vyber.delete(`${z.id}|${r}`));
+        return this.prikaz("/agent/balicek", { id: z.id, soubory, komu: fd.komu.trim(), email: !!fd.email }, `Předávací balíček ${this.nazev(z)}`);
+      }
+      case "sloucit": {
+        const zdroj = this.zak(fd.zdroj);
+        if (!zdroj) return;
+        if (!confirm(`Sloučit „${zdroj.nazev}“ do „${z.nazev}“?\nFaktury, maily a úkoly se přesunou sem a „${zdroj.nazev}“ zmizí z přehledu.`)) return;
+        return this.prikaz("/agent/sloucit", { cil: z.id, zdroje: [zdroj.id] }, `Sloučení do ${this.nazev(z)}`);
+      }
       case "ukol": {
         const zid = form.dataset.zak || fd.zakazka_id || "";
         return this.prikaz("/api/ukol", { text: fd.text.trim(), termin: fd.termin || "", ...(zid ? { zakazka_id: +zid } : {}) }, `Úkol: ${fd.text.trim().slice(0, 40)}`);
@@ -564,6 +666,12 @@ export class Kancelar {
     if (t.form?.dataset.form && t.type !== "file") t.dataset.dirty = "1";
     const z = this.ui.detail ? this.zak(this.ui.detail) : null;
     if (t.dataset.k === "krok" && t.value) return this.prikaz("/api/zakazka", { id: z.id, krok: +t.value }, `${this.nazev(z)}: krok ${t.value}`);
+    if (t.dataset.k === "vyber") {
+      const k = `${z.id}|${t.dataset.r}`;
+      if (t.checked) this.vyber.add(k); else this.vyber.delete(k);
+      return this.render();
+    }
+    if (t.dataset.k === "firma") { this.ui.firma = t.value; return this.render(); }
     if (t.dataset.k === "ukol-hotovo") return this.prikaz("/api/ukol", { id: +t.dataset.id, hotovo: true }, "Úkol hotový");
     if (t.dataset.k === "oprava") {
       const file = t.files[0];
