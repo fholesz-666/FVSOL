@@ -243,7 +243,7 @@ function viewStep() {
   const isLast = step.id === "prehled";
   const leads = {
     podklady: "Nahrajte, co máte – fotky z mobilu stačí. Technické údaje si z dokumentů vyčtu sám, nemusíte je nikam přepisovat. Další podklady můžete poslat i později.",
-    kontakt: "Kam vám mám poslat nabídku a případné dotazy.",
+    kontakt: 'Kam vám mám poslat nabídku a případné dotazy. Jak s údaji nakládám: <a class="link" href="../ochrana-osobnich-udaju/" target="_blank" rel="noopener">ochrana osobních údajů</a>.',
     prehled: "Zkontrolujte zadání. Odesláním ještě nic neobjednáváte – podklady projdu a pošlu vám nabídku. Co chybí, s vámi doladím.",
   };
   const skip = "Co nevíte, klidně přeskočte nebo dejte „Nevím“ – doptám se sám.";

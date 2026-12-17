@@ -250,7 +250,22 @@ const ELEKTRO = [
   "              <summary>Děláte i projekt chytrého domu (smart home)?</summary>",
   "              <summary>Děláte i projekty elektroinstalace?</summary>\n              <p>Ano – projekty elektroinstalace rodinných domů, bytů, rekonstrukcí a menších objektů. Dodám technickou zprávu, půdorysy se zásuvkami, světly a vývody, rozvaděč s jištěním, výkonovou bilanci a podklady k přípojce nebo navýšení jističe. Stačí půdorysy a seznam velkých spotřebičů (tepelné čerpadlo, wallbox, indukce…), zbytek doladíme přes formulář <a href=\"zadani/?sluzba=elektro\" class=\"text-link\">Zadat zakázku elektroinstalace</a>.</p>\n            </details>\n            <details class=\"faq-item\">\n              <summary>Děláte i projekt chytrého domu (smart home)?</summary>"
  ]
-];
+];;
+// Rychlý odhad ceny místo Calconicu, patička s IČO a ochranou osobních údajů (17. 12. 2026)
+ELEKTRO.push(...[
+ [
+  "    <link rel=\"stylesheet\" href=\"css/fvsol.css\">",
+  "    <link rel=\"stylesheet\" href=\"css/fvsol.css\">\n    <link rel=\"stylesheet\" href=\"assets/cenik.css\">"
+ ],
+ [
+  "          <p class=\"text-center lead\">Přesnou cenu vám pošlu po zaslání podkladů. Odesláním zadání se k ničemu nezavazujete.</p>\n",
+  "          <div id=\"cenik\"><noscript><p class=\"text-center lead\">Přesnou cenu vám pošlu po zaslání podkladů. Odesláním zadání se k ničemu nezavazujete.</p></noscript></div>\n          <script src=\"assets/cenik.js\" defer></script>\n"
+ ],
+ [
+  "            <a href=\"https://aronline.cz/?utm_source=fvsol.cz&amp;utm_medium=web&amp;utm_campaign=paticka\" target=\"_blank\" rel=\"noopener\">Analýza rizika LPS online</a>\n          </p>",
+  "            <a href=\"https://aronline.cz/?utm_source=fvsol.cz&amp;utm_medium=web&amp;utm_campaign=paticka\" target=\"_blank\" rel=\"noopener\">Analýza rizika LPS online</a>\n            <span aria-hidden=\"true\">·</span>\n            <a href=\"ochrana-osobnich-udaju/\">Ochrana osobních údajů</a>\n          </p>\n          <p class=\"footer-links mb-2\">Filip Holesz – FVSOL · IČO 09000461 · Dačického 570/22, 734 01 Karviná · nejsem plátce DPH</p>"
+ ]
+]);
 
 test("úvodní stránka = původní web + jen odkazy na zadání zakázky", () => {
   let expected = original;

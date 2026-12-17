@@ -158,7 +158,7 @@ const actions: Record<string, (req: Request, b: Body) => Promise<unknown>> = {
     await Promise.allSettled([
       crmCreate(upd, ev),
       sendMail(upd.id, "potvrzeni", { email, name: a.kontakt_jmeno }, conf.subject, conf.html),
-      sendMail(upd.id, "nova-zakazka", { email: env("NOTIFY_EMAIL", "fholesz@gmail.com") }, notify.subject, notify.html),
+      sendMail(upd.id, "nova-zakazka", { email: env("NOTIFY_EMAIL", "projekce@fvsol.cz") }, notify.subject, notify.html),
     ]);
     return { code, ...(await publicView(upd)) };
   },
@@ -181,7 +181,7 @@ const actions: Record<string, (req: Request, b: Body) => Promise<unknown>> = {
     await Promise.allSettled([
       crmNote(order, `Klient doplnil podklady${text ? ": " + text : "."}`, "klient"),
       crmSyncMissing(order, ev),
-      sendMail(order.id, "doplneno", { email: env("NOTIFY_EMAIL", "fholesz@gmail.com") }, reply.subject, reply.html),
+      sendMail(order.id, "doplneno", { email: env("NOTIFY_EMAIL", "projekce@fvsol.cz") }, reply.subject, reply.html),
     ]);
     return publicView(await orderByToken(b.token));
   },
