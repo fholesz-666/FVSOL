@@ -45,11 +45,34 @@ test("nabízené podklady se řídí odpověďmi", () => {
   assert.ok(C.checkFile("strecha.MOV", 1000) === null, "krátké video jde nahrát");
 });
 
-test("FVE: prázdné zadání nejde odeslat", () => {
+test("prázdné zadání: bez kontaktu nejde odeslat, technické údaje jdou přeskočit", () => {
   const ev = C.evaluate({ service: "fve", answers: {}, files: [] });
   assert.equal(ev.canSubmit, false);
   const keys = ev.missing.filter((m) => m.level === "submit").map((m) => m.key);
-  for (const k of ["fve_rozsah", "site", "komponenty_stav", "kontakt_jmeno", "kontakt_email"]) assert.ok(keys.includes(k), k);
+  assert.deepEqual(keys.sort(), ["kontakt_email", "kontakt_jmeno"]);
+  for (const s of Object.keys(C.SERVICES)) {
+    const e = C.evaluate({ service: s, answers: { ...contact }, files: [] });
+    assert.equal(e.canSubmit, true, s);
+    assert.equal(e.suggestedStatus, "ceka_na_podklady", s);
+    for (const step of C.STEPS[s]) assert.deepEqual(C.validateStep(step, {}), {}, `${s}/${step.id}`);
+  }
+  const fve = C.evaluate({ service: "fve", answers: { ...contact }, files: [] });
+  assert.ok(fve.missing.some((m) => m.key === "fve_rozsah" && m.level === "process"));
+  assert.ok(fve.missing.some((m) => m.key === "site" && m.level === "process"));
+});
+
+test("Elektroinstalace: půdorysy, stávající stav, bilance a autorizace pro povolení", () => {
+  const ev = C.evaluate({ service: "elektro", answers: { el_rozsah: "rekonstrukce", el_ucel: "povoleni", el_spotrebice: ["tc", "wallbox"], ...contact }, files: [] });
+  const keys = ev.missing.map((m) => m.key);
+  assert.ok(keys.includes("pudorysy") && keys.includes("stavajici") && keys.includes("jistic"));
+  assert.ok(ev.designer.some((d) => d.key === "bilance") && ev.designer.some((d) => d.key === "hdo"));
+  assert.ok(ev.manual.includes("Dokumentace pro povolení – zajistit autorizaci"));
+  const ok = C.evaluate({ service: "elektro", answers: { el_rozsah: "nova", el_jistic: "nova", site: siteRuian, objekt_typ: "rd", ...contact }, files: [up("pudorysy")] });
+  assert.deepEqual(ok.missing.map((m) => m.key), ["kontakt_telefon"]);
+  assert.ok(!C.fileCategoriesFor("elektro", { el_rozsah: "nova" }).includes("elektro"));
+  assert.ok(C.fileCategoriesFor("elektro", { el_rozsah: "uprava" }).includes("foto"));
+  const j = C.evaluate({ service: "elektro", answers: { el_rozsah: "jistic", ...contact }, files: [] });
+  assert.ok(j.missing.some((m) => m.key === "foto_er"));
 });
 
 test("FVE: minimální zadání jde odeslat, ale čeká na podklady", () => {
@@ -190,7 +213,8 @@ test("DWG: bez podkladů nelze zpracovat, sken bez měřítka jde na ruční pos
 
 test("Individuální zakázka vyžaduje popis a ruční posouzení", () => {
   const a = C.evaluate({ service: "individual", answers: { ...contact }, files: [] });
-  assert.equal(a.canSubmit, false);
+  assert.equal(a.canSubmit, true);
+  assert.ok(a.missing.some((m) => m.key === "ind_popis" && m.level === "process"));
   const b = C.evaluate({ service: "individual", answers: { ind_popis: "Revize výkresů rozvaděče", ...contact }, files: [] });
   assert.equal(b.canSubmit, true);
   assert.equal(b.suggestedStatus, "rucni_posouzeni");
@@ -215,7 +239,7 @@ test("validace kroku: e-mail, IČO, telefon, souhlas, Nevím", () => {
   assert.ok(e.souhlas);
   assert.equal(C.validIco("27082440"), true);
   const step = C.STEPS.fve[2];
-  assert.ok(C.validateStep(step, {}).komponenty_stav);
+  assert.deepEqual(C.validateStep(step, {}), {});
   assert.deepEqual(C.validateStep(step, { komponenty_stav: "mam", zadost: "?" }), {});
   assert.deepEqual(C.validateStep(C.STEPS.fve[0], { fve_rozsah: "nova", fve_vykon: "?" }), {});
 });
@@ -271,7 +295,7 @@ test("stav pro zákazníka nikdy netvrdí dokončení bez předaného výstupu",
 test("Smart home: krátké kroky, povinné jen základní otázky", () => {
   for (const step of C.STEPS.smarthome) assert.ok(step.questions.length <= 6, `smarthome/${step.id}: víc než 6 otázek`);
   const required = C.allQuestions("smarthome").filter((q) => q.need === "submit" && !q.when).map((q) => q.id);
-  assert.deepEqual(required, ["sh_rozsah", "site", "sh_vykresy", "sh_funkce", "kontakt_jmeno", "kontakt_email", "souhlas"]);
+  assert.deepEqual(required, ["kontakt_jmeno", "kontakt_email", "souhlas"]);
   const ev = C.evaluate({ service: "smarthome", answers: {}, files: [] });
   assert.equal(ev.canSubmit, false);
 });

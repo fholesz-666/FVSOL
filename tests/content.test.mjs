@@ -188,9 +188,73 @@ const SMART_HOME = [
   ],
 ];
 
+// Elektroinstalace a konec kalkulačky Calconic (17. 12. 2026, na přání Filipa)
+const ELEKTRO = [
+ [
+  "<meta name=\"description\" content=\"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS) a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy i obce, analýza rizika podle ČSN EN 62305-2. Celá ČR.\">",
+  "<meta name=\"description\" content=\"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS), elektroinstalací a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy i obce, analýza rizika podle ČSN EN 62305-2. Celá ČR.\">"
+ ],
+ [
+  "<meta property=\"og:description\" content=\"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS) a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy i obce, analýza rizika podle ČSN EN 62305-2. Celá ČR.\">",
+  "<meta property=\"og:description\" content=\"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS), elektroinstalací a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy i obce, analýza rizika podle ČSN EN 62305-2. Celá ČR.\">"
+ ],
+ [
+  "\"description\": \"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS) a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy, obce a školy, analýza rizika podle ČSN EN 62305-2.\",",
+  "\"description\": \"Externí projektant fotovoltaických elektráren (FVE), hromosvodů (LPS), elektroinstalací a chytrých elektroinstalací smart home (Loxone). Projektová dokumentace pro rodinné domy, firmy, obce a školy, analýza rizika podle ČSN EN 62305-2.\","
+ ],
+ [
+  "      \"smart home\",\n      \"Loxone\",",
+  "      \"projekt elektroinstalace\",\n      \"smart home\",\n      \"Loxone\","
+ ],
+ [
+  "        {\n          \"@type\": \"Offer\",\n          \"itemOffered\": {\n            \"@type\": \"Service\",\n            \"name\": \"Projekt chytré elektroinstalace smart home (Loxone)\",",
+  "        {\n          \"@type\": \"Offer\",\n          \"itemOffered\": {\n            \"@type\": \"Service\",\n            \"name\": \"Projekt elektroinstalace\",\n            \"description\": \"Projektová dokumentace elektroinstalace rodinných domů, bytů, rekonstrukcí a menších objektů: technická zpráva, půdorysy s vývody, rozvaděč a jištění, přípojka a výkonová bilance.\"\n          }\n        },\n        {\n          \"@type\": \"Offer\",\n          \"itemOffered\": {\n            \"@type\": \"Service\",\n            \"name\": \"Projekt chytré elektroinstalace smart home (Loxone)\","
+ ],
+ [
+  "\"text\": \"Nejjednodušší je vyplnit formulář Zadání podkladů FVE nebo LPS v sekci Kalkulace. Hodí se výkresy nebo fotografie střechy, adresa stavby a představa o výkonu a technologii. Chybějící údaje doladíme e-mailem nebo telefonicky.\"",
+  "\"text\": \"Nejjednodušší je vyplnit formulář Zadat zakázku. Hodí se výkresy nebo fotografie, adresa stavby a představa o rozsahu. Co nevíte, klidně přeskočte – chybějící údaje doladíme e-mailem nebo telefonicky.\""
+ ],
+ [
+  "\"text\": \"Orientační cenu zjistíte v kalkulačce v sekci Kalkulace. Přesnou nabídku vám pošlu po zaslání podkladů.\"",
+  "\"text\": \"Cenu vám pošlu po zaslání podkladů přes formulář Zadat zakázku. Odesláním zadání se k ničemu nezavazujete.\""
+ ],
+ [
+  "<li><a href=\"#calculation-section\" class=\"nav-link\">Kalkulace</a></li>",
+  "<li><a href=\"#calculation-section\" class=\"nav-link\">Cena</a></li>"
+ ],
+ [
+  "Navrhuji také chytré elektroinstalace smart home v&nbsp;systému Loxone.</p>",
+  "Zpracovávám také projekty elektroinstalací a&nbsp;chytré elektroinstalace smart home v&nbsp;systému Loxone.</p>"
+ ],
+ [
+  "                <p class=\"order-link\"><a href=\"zadani/?sluzba=fve\" class=\"text-link\">Zadat zakázku FVE &rarr;</a></p>\n              </div>\n            </div>",
+  "                <p class=\"order-link\"><a href=\"zadani/?sluzba=fve\" class=\"text-link\">Zadat zakázku FVE &rarr;</a></p>\n              </div>\n            </div>\n            <div class=\"col-md-6 mb-4\">\n              <div class=\"feature-v1\" data-aos=\"fade-up\" data-aos-delay=\"75\">\n                <div class=\"wrap-icon mb-3\">\n                  <img src=\"images/svg/005-line-chart.svg\" alt=\"\" width=\"45\">\n                </div>\n                <h3>Dokumentace <br> elektroinstalace</h3>\n                <p>Projekt elektroinstalace rodinného domu, bytu, rekonstrukce nebo menšího objektu: technická zpráva, půdorysy se zásuvkami, světly a&nbsp;vývody, rozvaděč a&nbsp;jištění, výkonová bilance, přípojka a&nbsp;navýšení jističe. Ve spojení s&nbsp;FVE, hromosvodem i&nbsp;protokolem o&nbsp;vnějších vlivech.</p>\n                <p class=\"order-link\"><a href=\"zadani/?sluzba=elektro\" class=\"text-link\">Zadat zakázku elektroinstalace &rarr;</a></p>\n              </div>\n            </div>"
+ ],
+ [
+  "<div class=\"calconic-calculator\"  data-calculatorid=\"6961003a04cb0a002c209956\"></div>\n    <script>\n          (function() { var qs,j,q,s,d=document, gi=d.getElementById,\n  ce=d.createElement, gt=d.getElementsByTagName,\n  id=\"calconic_\", b=\"https://cdn.calconic.com/static/js/\";\n  if(!gi.call(d,id)) { j=ce.call(d,\"script\"); j.id=id; j.type=\"text/javascript\"; j.async=true;\n  j.dataset.calconic=true;\n  j.src=b+\"calconic.min.js\"; q=gt.call(d,\"script\")[0]; q.parentNode.insertBefore(j,q) }\n})();\n        </script>\n",
+  "          <p class=\"text-center lead\">Přesnou cenu vám pošlu po zaslání podkladů. Odesláním zadání se k ničemu nezavazujete.</p>\n"
+ ],
+ [
+  "            <a href=\"zadani/?sluzba=lps\" class=\"btn btn-outline-pill btn-custom-light\">Zadaní podkladu LPS</a>\n          </div>\n          <div class=\"col-auto mb-3\">",
+  "            <a href=\"zadani/?sluzba=lps\" class=\"btn btn-outline-pill btn-custom-light\">Zadaní podkladu LPS</a>\n          </div>\n          <div class=\"col-auto mb-3\">\n            <a href=\"zadani/?sluzba=elektro\" class=\"btn btn-outline-pill btn-custom-light\">Zadaní podkladu elektroinstalace</a>\n          </div>\n          <div class=\"col-auto mb-3\">"
+ ],
+ [
+  "<p>Nejjednodušší je vyplnit formulář Zadání podkladů FVE nebo LPS v sekci Kalkulace. Hodí se výkresy nebo fotografie střechy, adresa stavby a představa o výkonu a technologii. Chybějící údaje doladíme e-mailem nebo telefonicky.</p>",
+  "<p>Nejjednodušší je vyplnit formulář <a href=\"zadani/\" class=\"text-link\">Zadat zakázku</a>. Hodí se výkresy nebo fotografie, adresa stavby a představa o rozsahu. Co nevíte, klidně přeskočte – chybějící údaje doladíme e-mailem nebo telefonicky.</p>"
+ ],
+ [
+  "<p>Orientační cenu zjistíte v kalkulačce v sekci Kalkulace. Přesnou nabídku vám pošlu po zaslání podkladů.</p>",
+  "<p>Cenu vám pošlu po zaslání podkladů přes formulář <a href=\"zadani/\" class=\"text-link\">Zadat zakázku</a>. Odesláním zadání se k ničemu nezavazujete.</p>"
+ ],
+ [
+  "              <summary>Děláte i projekt chytrého domu (smart home)?</summary>",
+  "              <summary>Děláte i projekty elektroinstalace?</summary>\n              <p>Ano – projekty elektroinstalace rodinných domů, bytů, rekonstrukcí a menších objektů. Dodám technickou zprávu, půdorysy se zásuvkami, světly a vývody, rozvaděč s jištěním, výkonovou bilanci a podklady k přípojce nebo navýšení jističe. Stačí půdorysy a seznam velkých spotřebičů (tepelné čerpadlo, wallbox, indukce…), zbytek doladíme přes formulář <a href=\"zadani/?sluzba=elektro\" class=\"text-link\">Zadat zakázku elektroinstalace</a>.</p>\n            </details>\n            <details class=\"faq-item\">\n              <summary>Děláte i projekt chytrého domu (smart home)?</summary>"
+ ]
+];
+
 test("úvodní stránka = původní web + jen odkazy na zadání zakázky", () => {
   let expected = original;
-  for (const [from, to] of [...ADDITIONS, ...SMART_HOME]) {
+  for (const [from, to] of [...ADDITIONS, ...SMART_HOME, ...ELEKTRO]) {
     assert.equal(expected.split(from).length - 1, 1, `úsek se v originálu nenašel právě jednou: ${from.slice(0, 60)}`);
     expected = expected.replace(from, to);
   }

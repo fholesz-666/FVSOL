@@ -7,7 +7,7 @@
  */
 
 export const UNKNOWN = "?";
-export const CORE_VERSION = "2026-11-16";
+export const CORE_VERSION = "2026-12-17";
 
 /* ------------------------------------------------------------------ číselníky */
 
@@ -25,6 +25,13 @@ export const SERVICES = {
     short: "LPS",
     lead: "Návrh a úpravy hromosvodu, analýza rizika, dostatečné vzdálenosti.",
     crmType: "LPS",
+  },
+  elektro: {
+    id: "elektro",
+    title: "Elektroinstalace",
+    short: "Elektro",
+    lead: "Projekt elektroinstalace – rodinné domy, byty, rekonstrukce a menší objekty. Rozvaděče, jištění, vývody, přípojka.",
+    crmType: "Ostatní",
   },
   smarthome: {
     id: "smarthome",
@@ -138,6 +145,7 @@ export const FILE_CATEGORIES = {
 const FILE_CATS_BY_SERVICE = {
   fve: ["nabidka", "pripojeni", "faktura", "foto", "foto_er", "vykresy", "stavajici", "jine"],
   lps: ["foto", "vykresy", "stavajici", "fve_projekt", "pbr", "jine"],
+  elektro: ["pudorysy", "elektro", "faktura", "foto_er", "foto", "technika", "jine"],
   smarthome: ["pudorysy", "okna", "technika", "faktura", "svetla", "elektro", "pbr", "foto", "jine"],
   dwg: ["zdroj", "sablona", "jine"],
   individual: ["jine", "vykresy", "foto"],
@@ -161,6 +169,13 @@ export function fileCategoriesFor(service, answers = {}) {
     show.elektro = a.sh_rozsah !== "nova" || ["elektro", "hotovo"].includes(a.sh_faze);
     show.foto = ["rekonstrukce", "rozsireni", "dsps"].includes(a.sh_rozsah) || ["elektro", "hotovo"].includes(a.sh_faze);
     show.pbr = has(a, "sh_funkce", "detekce") && a.objekt_typ && a.objekt_typ !== "rd";
+  }
+  if (service === "elektro") {
+    const novy = a.el_rozsah === "nova";
+    show.elektro = !novy;
+    show.foto = !novy;
+    show.foto_er = a.el_jistic !== "nova";
+    show.technika = Array.isArray(a.el_spotrebice) && a.el_spotrebice.some((x) => ["tc", "wallbox", "fve", "sauna", "klima", "elkotel"].includes(x));
   }
   if (service === "lps") show.stavajici = has(a, "lps_rozsah", "rekonstrukce") || a.stavajici_lps === "ano" || has(a, "lps_rozsah", "dsps");
   const cats = (FILE_CATS_BY_SERVICE[service] || ["jine"]).filter((c) => show[c] !== false);
@@ -230,7 +245,7 @@ export const STEPS = {
       title: "Co potřebujete",
       questions: [
         {
-          id: "fve_rozsah", type: "single", need: "submit", label: "O jakou dokumentaci jde?",
+          id: "fve_rozsah", type: "single", unknown: true, need: "process", ask: "O jakou dokumentaci FVE jde", label: "O jakou dokumentaci jde?",
           options: [
             o("nova", "Nová fotovoltaika"),
             o("rozsireni", "Rozšíření stávající FVE"),
@@ -240,7 +255,7 @@ export const STEPS = {
           ],
         },
         {
-          id: "fve_casti", type: "multi", need: "submit", label: "Které části?",
+          id: "fve_casti", type: "multi", need: null, label: "Které části?",
           when: (a) => a.fve_rozsah === "cast",
           options: [
             o("tz", "Technická zpráva"),
@@ -262,7 +277,7 @@ export const STEPS = {
       id: "objekt",
       title: "Budova",
       questions: [
-        { id: "site", type: "site", need: "submit", label: "Kde je budova?", help: "Napište adresu nebo číslo parcely a budovu pak potvrďte v mapě." },
+        { id: "site", type: "site", need: "process", ask: "Místo stavby (adresa nebo parcela)", label: "Kde je budova?", help: "Napište adresu nebo číslo parcely a budovu pak potvrďte v mapě." },
         { id: "objekt_typ", type: "single", need: "process", label: "Co je to za budovu?", options: OBJECT_TYPES, ask: "Typ budovy" },
         {
           id: "montaz", type: "single", unknown: true, need: null, label: "Kam přijdou panely?",
@@ -281,7 +296,7 @@ export const STEPS = {
       title: "Technologie a připojení",
       questions: [
         {
-          id: "komponenty_stav", type: "single", need: "submit", label: "Máte už nabídku na panely a střídač?",
+          id: "komponenty_stav", type: "single", unknown: true, need: null, label: "Máte už nabídku na panely a střídač?",
           options: [o("mam", "Ano, přiložím ji"), o("navrh", "Ne, navrhněte je")],
         },
         {
@@ -319,7 +334,7 @@ export const STEPS = {
       title: "Co potřebujete",
       questions: [
         {
-          id: "lps_rozsah", type: "multi", need: "submit", label: "Co mám zpracovat?",
+          id: "lps_rozsah", type: "multi", unknown: true, need: "process", ask: "Co přesně u hromosvodu zpracovat", label: "Co mám zpracovat?",
           help: "Můžete vybrat více možností.",
           options: [
             o("novy", "Nový hromosvod"),
@@ -335,7 +350,7 @@ export const STEPS = {
       id: "objekt",
       title: "Budova",
       questions: [
-        { id: "site", type: "site", need: "submit", label: "Kde je budova?", help: "Napište adresu nebo číslo parcely a budovu pak potvrďte v mapě." },
+        { id: "site", type: "site", need: "process", ask: "Místo stavby (adresa nebo parcela)", label: "Kde je budova?", help: "Napište adresu nebo číslo parcely a budovu pak potvrďte v mapě." },
         { id: "objekt_typ", type: "single", need: "process", label: "Co je to za budovu?", options: OBJECT_TYPES, ask: "Typ budovy" },
         {
           id: "podlazi", type: "single", unknown: true, need: null, label: "Kolik má pater nad zemí?",
@@ -385,13 +400,113 @@ export const STEPS = {
     },
   ],
 
+  elektro: [
+    {
+      id: "rozsah",
+      title: "Co potřebujete",
+      questions: [
+        {
+          id: "el_rozsah", type: "single", unknown: true, need: "process", label: "O jakou dokumentaci jde?",
+          ask: "O jakou dokumentaci elektroinstalace jde",
+          options: [
+            o("nova", "Novostavba"),
+            o("rekonstrukce", "Rekonstrukce", "Dům, byt nebo část objektu"),
+            o("uprava", "Úprava nebo rozšíření", "Nové okruhy, kuchyň, tepelné čerpadlo, wallbox…"),
+            o("jistic", "Navýšení jističe nebo nová přípojka"),
+            o("dsps", "Dokumentace skutečného provedení"),
+          ],
+        },
+        {
+          id: "el_ucel", type: "single", unknown: true, need: null, label: "K čemu dokumentaci potřebujete?",
+          options: [
+            o("povoleni", "Ke stavebnímu povolení"),
+            o("provedeni", "Pro elektrikáře", "Podle čeho se bude instalace dělat"),
+            o("obe", "Obojí"),
+            o("kolaudace", "Ke kolaudaci nebo revizi"),
+            o("distributor", "Pro distributora (ČEZ, EG.D, PRE)"),
+          ],
+          designer: "Domluvit stupeň dokumentace (povolení / provádění / skutečné provedení)",
+        },
+        {
+          id: "el_vystupy", type: "multi", need: null, label: "Co má dokumentace obsahovat? (nepovinné)",
+          help: "Když nevyberete nic, připravím běžnou sadu: technická zpráva, půdorysy, rozvaděč.",
+          options: [
+            o("pudorysy", "Půdorysy – zásuvky, světla, vývody"),
+            o("rozvadec", "Rozvaděč a jištění"),
+            o("pripojka", "Přípojka a elektroměrový rozvaděč"),
+            o("slaboproud", "Data, TV, zvonek, alarm"),
+            o("lps", "Hromosvod a uzemnění"),
+            o("vykaz", "Výkaz materiálu"),
+          ],
+        },
+      ],
+    },
+    {
+      id: "objekt",
+      title: "Budova",
+      questions: [
+        { id: "site", type: "site", need: "process", ask: "Místo stavby (adresa nebo parcela)", label: "Kde je budova?", help: "Napište adresu nebo obec a číslo parcely – u novostavby stačí parcela." },
+        { id: "objekt_typ", type: "single", need: "process", label: "Co je to za budovu?", options: OBJECT_TYPES, ask: "Typ budovy" },
+        {
+          id: "el_podlazi", type: "single", unknown: true, need: null, label: "Kolik má podlaží?",
+          help: "Včetně obytného podkroví a sklepa.",
+          options: [o("1", "1"), o("2", "2"), o("3", "3"), o("4", "4 a víc")],
+          designer: "Zjistit počet podlaží z půdorysů",
+        },
+        {
+          id: "el_plocha", type: "single", unknown: true, need: null, label: "Jak je to velké?",
+          options: [o("do100", "do 100 m²"), o("100-150", "100–150 m²"), o("150-250", "150–250 m²"), o("nad250", "víc než 250 m²")],
+          designer: "Určit plochu z půdorysů",
+        },
+        {
+          id: "el_vykresy", type: "single", unknown: true, need: null, label: "Máte půdorysy?",
+          help: "Bez půdorysů nejde vývody rozmístit – stačí i náčrt s rozměry.",
+          options: [o("dwg", "Ano, DWG/DXF z projektu"), o("pdf", "Ano, PDF nebo sken"), o("nacrt", "Jen náčrt"), o("ne", "Nemám")],
+        },
+      ],
+    },
+    {
+      id: "spotrebice",
+      title: "Spotřebiče a připojení",
+      questions: [
+        {
+          id: "el_spotrebice", type: "multi", need: null, label: "Co v objektu bude? (nepovinné)",
+          help: "Vyberte, co víte – podle toho navrhnu jištění a hlavní jistič.",
+          options: [
+            o("tc", "Tepelné čerpadlo"),
+            o("elkotel", "Elektrokotel nebo přímotopy"),
+            o("boiler", "Elektrický ohřev vody"),
+            o("indukce", "Indukční deska a trouba"),
+            o("wallbox", "Nabíječka auta"),
+            o("fve", "Fotovoltaika"),
+            o("klima", "Klimatizace"),
+            o("sauna", "Sauna, vířivka, bazén"),
+            o("dilna", "Dílna nebo garáž s 400 V"),
+          ],
+        },
+        {
+          id: "el_jistic", type: "single", unknown: true, need: null, label: "Jaký je hlavní jistič?",
+          help: "Je na elektroměrovém rozvaděči nebo na vyúčtování.",
+          options: [o("25", "3×25 A"), o("32", "3×32 A"), o("40", "3×40 A"), o("50", "3×50 A a víc"), o("nova", "Přípojka zatím není")],
+          ask: "Hlavní jistič (stačí fotka elektroměru nebo vyúčtování)",
+        },
+        {
+          id: "el_prani", type: "textarea", need: null, label: "Přání po místnostech (nepovinné)",
+          placeholder: "Kuchyň: indukce, myčka, 6 zásuvek nad linkou. Obývák: TV stěna, LED pásek. Garáž: zásuvka 400 V…",
+        },
+        { id: "termin", type: "single", need: null, label: "Termín", options: [o("bezny", "Běžný"), o("spech", "Spěchá")] },
+        { id: "termin_datum", type: "date", need: null, label: "Potřebuji do", when: (a) => a.termin === "spech" },
+      ],
+    },
+  ],
+
   smarthome: [
     {
       id: "rozsah",
       title: "Co potřebujete",
       questions: [
         {
-          id: "sh_rozsah", type: "single", need: "submit", label: "O jakou dokumentaci jde?",
+          id: "sh_rozsah", type: "single", unknown: true, need: "process", ask: "O jakou dokumentaci smart home jde", label: "O jakou dokumentaci jde?",
           options: [
             o("nova", "Novostavba", "Projekt před elektroinstalací"),
             o("rekonstrukce", "Rekonstrukce domu"),
@@ -431,7 +546,7 @@ export const STEPS = {
       id: "objekt",
       title: "Dům",
       questions: [
-        { id: "site", type: "site", need: "submit", label: "Kde je dům?", help: "Napište adresu nebo obec a číslo parcely – u novostavby stačí parcela." },
+        { id: "site", type: "site", need: "process", ask: "Místo stavby (adresa nebo parcela)", label: "Kde je dům?", help: "Napište adresu nebo obec a číslo parcely – u novostavby stačí parcela." },
         { id: "objekt_typ", type: "single", need: "process", label: "Co je to za budovu?", options: OBJECT_TYPES, ask: "Typ budovy" },
         {
           id: "sh_podlazi", type: "single", unknown: true, need: null, label: "Kolik má podlaží?",
@@ -449,7 +564,7 @@ export const STEPS = {
           options: [o("garaz", "Samostatná garáž"), o("dilna", "Dílna, sklad, zahradní domek"), o("bazen", "Bazén nebo wellness"), o("zahrada", "Zahrada s rozvody")],
         },
         {
-          id: "sh_vykresy", type: "single", need: "submit", label: "Máte půdorysy domu?",
+          id: "sh_vykresy", type: "single", unknown: true, need: null, label: "Máte půdorysy domu?",
           help: "Bez půdorysů nejde prvky správně rozmístit – stačí i náčrt s rozměry.",
           options: [
             o("dwg", "Ano, DWG/DXF z projektu"),
@@ -499,7 +614,7 @@ export const STEPS = {
       title: "Funkce",
       questions: [
         {
-          id: "sh_funkce", type: "multi", need: "submit", label: "Co má dům ovládat?",
+          id: "sh_funkce", type: "multi", unknown: true, need: "later", ask: "Co má dům ovládat", label: "Co má dům ovládat?",
           help: "Vyberte vše, co chcete.",
           options: [
             o("osvetleni", "Osvětlení"),
@@ -573,7 +688,7 @@ export const STEPS = {
       title: "Co potřebujete",
       questions: [
         {
-          id: "dwg_ukol", type: "multi", need: "submit", label: "Co mám udělat?",
+          id: "dwg_ukol", type: "multi", unknown: true, need: "process", ask: "Co přesně s výkresy udělat", label: "Co mám udělat?",
           options: [
             o("sken", "Překreslit papírový výkres, sken nebo fotku"),
             o("pdf", "Převést PDF do DWG/DXF"),
@@ -626,7 +741,7 @@ export const STEPS = {
           id: "ind_obor", type: "multi", need: null, label: "Čeho se to týká?",
           options: [o("fve", "Fotovoltaika"), o("lps", "Hromosvod"), o("elektro", "Elektro"), o("cad", "Výkresy, CAD"), o("jine", "Jiné")],
         },
-        { id: "ind_popis", type: "textarea", need: "submit", label: "Co potřebujete?", placeholder: "Pár vět stačí." },
+        { id: "ind_popis", type: "textarea", need: "process", ask: "Popis práce", label: "Co potřebujete?", placeholder: "Pár vět stačí." },
         { id: "ind_termin", type: "date", need: null, label: "Termín (nepovinné)" },
       ],
     },
@@ -813,8 +928,8 @@ export function evaluate(order) {
   }
 
   // místo stavby – převzaté údaje
-  if (service === "fve" || service === "lps" || service === "smarthome") {
-    if (!siteHasLocation(site)) miss("site", "Místo stavby (adresa nebo parcela)", "submit");
+  if (["fve", "lps", "smarthome", "elektro"].includes(service)) {
+    if (!siteHasLocation(site)) miss("site", "Místo stavby (adresa nebo parcela)", "process");
     else {
       if (site.source === "ruian") {
         if (site.address) auto.push({ key: "address", label: "Adresa", value: site.address, source: "RÚIAN (ČÚZK)", quality: "prevzato" });
@@ -931,6 +1046,30 @@ export function evaluate(order) {
     if (fun.length >= 9) manual.push("Rozsáhlé zadání – nacenit po prohlídce podkladů");
     if (a.sh_system === "jiny") manual.push("Jiný systém než Loxone – posoudit");
     if (a.sh_rozpocet === "strop" && a.sh_rozpocet_castka) des("rozpocet", `Navrhnout v rozpočtu ${a.sh_rozpocet_castka}`);
+    if (a.objekt_typ === "jine") manual.push("Neobvyklý typ objektu");
+  }
+
+  if (service === "elektro") {
+    const r = a.el_rozsah;
+    const sp = Array.isArray(a.el_spotrebice) ? a.el_spotrebice : [];
+    const vy = Array.isArray(a.el_vystupy) ? a.el_vystupy : [];
+    if (r === "jistic") {
+      if (!filesIn(files, "foto_er", "faktura")) miss("foto_er", "Fotka elektroměrového rozvaděče s hlavním jističem (nebo vyúčtování)", "process");
+    } else if (!filesIn(files, "pudorysy", "vykresy")) {
+      miss("pudorysy", a.el_vykresy === "ne" ? "Půdorysy (alespoň náčrt s rozměry místností)" : "Půdorysy (DWG/DXF z projektu stavby, PDF nebo náčrt)", "process");
+    } else if (a.el_vykresy === "nacrt" || a.el_vykresy === "pdf") des("pudorysy", "Půdorysy nejsou v DWG – překreslit dispozici a ověřit kóty");
+    if (["rekonstrukce", "uprava", "dsps"].includes(r) && !filesIn(files, "elektro", "foto"))
+      miss("stavajici", "Stávající elektroinstalace – projekt nebo fotky rozvaděče", "process");
+    if (r !== "nova" && a.el_jistic !== "nova" && !filesIn(files, "faktura", "foto_er") && (!a.el_jistic || isUnknown(a.el_jistic)))
+      miss("jistic", "Hlavní jistič a sazba (vyúčtování nebo fotka elektroměru)", "later");
+    des("bilance", "Výkonová bilance, hlavní jistič a jeho případné navýšení");
+    if (sp.some((x) => ["tc", "elkotel", "boiler", "wallbox", "fve", "sauna"].includes(x))) des("hdo", "Sazba a HDO, blokování a řízení velkých spotřebičů");
+    if (sp.includes("fve")) des("fve", "Připravit vývod a místo pro FVE (případně nabídnout projekt FVE)");
+    if (!a.el_ucel || isUnknown(a.el_ucel)) des("ucel", "Domluvit stupeň dokumentace (povolení / provádění / skutečné provedení)");
+    if (a.el_ucel === "povoleni" || a.el_ucel === "obe") manual.push("Dokumentace pro povolení – zajistit autorizaci");
+    if (vy.includes("lps")) manual.push("Zahrnout do nabídky hromosvod a uzemnění");
+    if (vy.includes("slaboproud")) des("slaboproud", "Slaboproud – rozsah datových a TV rozvodů domluvit");
+    if (a.el_plocha === "nad250" || ["firma", "verejna", "bd"].includes(a.objekt_typ)) manual.push("Větší objekt – nacenit po prohlídce podkladů");
     if (a.objekt_typ === "jine") manual.push("Neobvyklý typ objektu");
   }
 

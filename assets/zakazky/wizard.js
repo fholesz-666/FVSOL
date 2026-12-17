@@ -221,7 +221,7 @@ function viewStart() {
   const tiles = Object.values(core.SERVICES).map((s) => `<button type="button" data-service="${s.id}" aria-pressed="${pre === s.id}" ${S.busy ? "disabled" : ""}>
       <strong>${esc(s.title)}</strong><span>${esc(s.lead)}</span></button>`).join("");
   return `<h1 class="z-title" tabindex="-1">Zadání zakázky</h1>
-    <p class="z-lead">Vyberte službu. Pak pár otázek na kliknutí a nahrání podkladů – technické údaje vyčtu z dokumentů sám. Zadání se průběžně ukládá.</p>
+    <p class="z-lead">Vyberte službu. Pak pár otázek na kliknutí a nahrání podkladů – technické údaje vyčtu z dokumentů sám. Na nic nemusíte znát odpověď: co nevíte, přeskočte a já se ozvu. Zadání se průběžně ukládá.</p>
     ${resume}
     <div class="svc-grid" role="group" aria-label="Služba">${tiles}</div>
     <p class="muted" style="margin-top:20px;font-size:15px">Jen krátký dotaz? Napište na <a class="link" href="mailto:${CONFIG.contactEmail}">${CONFIG.contactEmail}</a>.</p>`;
@@ -244,14 +244,15 @@ function viewStep() {
   const leads = {
     podklady: "Nahrajte, co máte – fotky z mobilu stačí. Technické údaje si z dokumentů vyčtu sám, nemusíte je nikam přepisovat. Další podklady můžete poslat i později.",
     kontakt: "Kam vám mám poslat nabídku a případné dotazy.",
-    prehled: "Zkontrolujte zadání. Odesláním ještě nic neobjednáváte – podklady projdu a pošlu vám nabídku.",
+    prehled: "Zkontrolujte zadání. Odesláním ještě nic neobjednáváte – podklady projdu a pošlu vám nabídku. Co chybí, s vámi doladím.",
   };
+  const skip = "Co nevíte, klidně přeskočte nebo dejte „Nevím“ – doptám se sám.";
   return `<div class="z-layout">
     ${stepNav()}
     <div class="z-body">
       <p class="z-progress">Krok ${S.stepIdx + 1} z ${st.length} · ${esc(core.SERVICES[S.service].short)}</p>
       <h1 class="z-title" tabindex="-1">${esc(step.title)}</h1>
-      ${leads[step.id] ? `<p class="z-lead">${leads[step.id]}</p>` : ""}
+      ${leads[step.id] ? `<p class="z-lead">${leads[step.id]}</p>` : step.questions ? `<p class="z-lead">${skip}</p>` : ""}
       <form id="z-form" novalidate>
         ${body}
         ${step.id === "kontakt" ? `<p><button type="button" class="icon-btn" data-act="send-link">${S.linkSent ? "Odkaz odeslán – zkontrolujte e-mail" : "Poslat si odkaz na rozpracované zadání e-mailem"}</button></p>` : ""}
