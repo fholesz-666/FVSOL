@@ -1,3 +1,6 @@
+// Administrace se nesmí zobrazit uvnitř cizí stránky (ochrana proti clickjackingu).
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("framed"); }
+
 /**
  * Administrace zakázek FVSOL.
  * Přehled → detail zakázky (postup, úplnost, podklady, vzory, zpracování, výstupy, historie) → vzory a firmy → nastavení.
