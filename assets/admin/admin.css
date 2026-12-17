@@ -197,3 +197,11 @@ body { font-size: 15px; background: var(--wash); }
   .p-head h1 { width: 100%; }
 }
 .k-slozka span { min-width: 0; word-break: break-all; }
+.k-browse-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; }
+.k-browse-head > b { margin-right: auto; }
+.k-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; margin-right: auto; font-size: 14px; }
+.k-crumbs span { color: var(--muted); }
+.k-crumb { background: none; border: 0; padding: 4px 2px; color: var(--red-dark); cursor: pointer; font: inherit; text-decoration: underline; }
+.k-crumb:last-of-type { color: var(--ink); text-decoration: none; font-weight: 600; }
+.k-dir { background: none; border: 0; padding: 4px 0; width: 100%; text-align: left; font: 500 15px var(--font); cursor: pointer; }
+.k-dir:hover { color: var(--red-dark); }
