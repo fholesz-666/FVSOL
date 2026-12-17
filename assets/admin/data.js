@@ -28,6 +28,9 @@ export function createData() {
       if (error) throw new Error(/invalid/i.test(error.message) ? "Špatný e-mail nebo heslo." : error.message);
     },
     async signOut() { await sb.auth.signOut(); },
+    async agentSnapshot() {
+      return must(await sb.from("agent_snapshot").select("data,updated_at").eq("id", 1).maybeSingle());
+    },
     async isStaff() {
       const { data } = await sb.from("staff").select("email").limit(1);
       return !!data?.length;

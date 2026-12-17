@@ -9,6 +9,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 import * as core from "../zakazky/core.js";
 import { createData } from "./data.js";
 import { SiteMap } from "../zakazky/map.js";
+import { viewPrehled } from "./prehled.js";
 
 const D = createData();
 const $ = (s, r = document) => r.querySelector(s);
@@ -22,6 +23,7 @@ const ls = { get() { try { return JSON.parse(localStorage.getItem(LSK) || "{}");
 const S = {
   user: null, view: "login", orders: [], filters: { service: "", status: "", phase: "open", q: "", drafts: false, ...ls.get() },
   detail: null, companies: [], templates: [], busy: false, loginError: "", tab: "orders", link: "", keys: null, usage: null,
+  snap: undefined, prehled: { f: "aktivni", q: "", open: {} },
 };
 
 const app = $("#app");
@@ -69,8 +71,16 @@ function route() {
   if (m) return openOrder(m[1]);
   if (h === "#vzory") { S.tab = "templates"; return loadTemplates(); }
   if (h === "#nastaveni") { S.tab = "settings"; S.view = "settings"; return render(); }
-  S.tab = "orders";
-  return loadList();
+  if (h === "#poptavky") { S.tab = "orders"; return loadList(); }
+  S.tab = "prehled";
+  return loadPrehled();
+}
+
+async function loadPrehled() {
+  S.view = "prehled";
+  render();
+  await guard(async () => { S.snap = await D.agentSnapshot(); });
+  render();
 }
 
 async function start() {
@@ -130,6 +140,7 @@ function render() {
   $(".a-tabs").hidden = !S.user;
   if (S.view === "login") app.innerHTML = viewLogin();
   else if (S.view === "denied") app.innerHTML = `<div class="panel login"><h1>Bez přístupu</h1><p>Účet ${esc(S.user?.email)} nemá přístup do administrace zakázek.</p><button class="btn" data-act="logout">Odhlásit</button></div>`;
+  else if (S.view === "prehled") app.innerHTML = S.snap === undefined ? `<p>Načítám…</p>` : viewPrehled(S.snap, S.prehled);
   else if (S.view === "list") app.innerHTML = viewList();
   else if (S.view === "detail") app.innerHTML = S.detail ? viewDetail() : `<p>Načítám…</p>`;
   else if (S.view === "templates") app.innerHTML = viewTemplates();
@@ -216,7 +227,7 @@ function viewDetail() {
   const outputs = files.filter((f) => f.direction === "out");
   const ev = core.evaluate({ service: o.service, answers: a, files: inputs });
   const wf = core.workflowState(o.workflow);
-  return `<p><a class="link" href="#">← Zakázky</a></p>
+  return `<p><a class="link" href="#poptavky">← Poptávky z webu</a></p>
     <div class="d-head"><h1>${esc(o.code || "Rozpracované zadání")}</h1>${phaseBadge(o.phase)} ${stBadge(o.status)}
       ${o.needs_review ? `<span class="st st-rucni_posouzeni">ruční posouzení</span>` : ""}</div>
     <p class="d-meta">${esc(core.SERVICES[o.service]?.title)} · založeno ${dt(o.created_at)}${o.submitted_at ? ` · odesláno ${dt(o.submitted_at)}` : ""}${o.crm_job_id ? ` · CRM ${esc(o.crm_job_id)}` : ""}</p>
@@ -491,6 +502,15 @@ app.addEventListener("submit", async (e) => {
 });
 
 app.addEventListener("input", (e) => {
+  if (e.target.id === "p-q") {
+    S.prehled.q = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const i = $("#p-q");
+    i.focus();
+    i.setSelectionRange(pos, pos);
+    return;
+  }
   if (e.target.dataset.f === "q") {
     S.filters.q = e.target.value;
     ls.set({ ...S.filters, q: "" });
@@ -527,6 +547,9 @@ app.addEventListener("click", async (e) => {
   const t = e.target.closest("button, tr.row, a");
   if (!t) return;
   if (t.matches("tr.row")) { location.hash = `#z=${t.dataset.open}`; return; }
+  if (t.dataset.pf) { S.prehled.f = t.dataset.pf; return render(); }
+  if (t.dataset.pt) { S.prehled.open[t.dataset.pt] = !S.prehled.open[t.dataset.pt]; return render(); }
+  if (t.dataset.act === "prehled-refresh") return loadPrehled();
   const o = S.detail?.order;
   const act = t.dataset.act;
 
