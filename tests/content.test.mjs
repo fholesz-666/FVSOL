@@ -267,6 +267,10 @@ ELEKTRO.push(...[
  ]
 ]);
 
+// Přistávací stránka Projekt hromosvodu RD – jen odkaz z karty LPS (18. 12. 2026)
+ELEKTRO.push(["                <p class=\"order-link\"><a href=\"zadani/?sluzba=lps\" class=\"text-link\">Zadat zakázku LPS &rarr;</a></p>",
+ "                <p class=\"order-link\"><a href=\"zadani/?sluzba=lps\" class=\"text-link\">Zadat zakázku LPS &rarr;</a></p>\n                <p class=\"order-link\"><a href=\"projekt-hromosvodu/\" class=\"text-link\">Projekt hromosvodu pro rodinný dům &rarr;</a></p>"]);
+
 test("úvodní stránka = původní web + jen odkazy na zadání zakázky", () => {
   let expected = original;
   for (const [from, to] of [...ADDITIONS, ...SMART_HOME, ...ELEKTRO]) {
