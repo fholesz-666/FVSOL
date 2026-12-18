@@ -73,6 +73,7 @@ function route() {
   if (h === "#vzory") { S.tab = "templates"; return loadTemplates(); }
   if (h === "#nastaveni") { S.tab = "settings"; S.view = "settings"; return render(); }
   if (h === "#poptavky") { S.tab = "orders"; return loadList(); }
+  if (h === "#prilezitosti") K.ui.tab = "prilezitosti";
   S.tab = "prehled";
   return loadPrehled();
 }

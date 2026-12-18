@@ -230,3 +230,17 @@ body { font-size: 15px; background: var(--wash); }
 .k-balicek .k-chk { flex-direction: row; gap: 6px; align-items: center; color: var(--ink); }
 @media (max-width: 640px) { .k-search { flex-wrap: wrap; } .k-search .input { max-width: none; } }
 .k-file .k-fn { flex: 1 1 0; min-width: 0; }
+
+/* Kancelář → Příležitosti */
+.pr-karta { border: 1px solid var(--line, #ddd); padding: 12px 14px; margin: 10px 0; background: #fff; }
+.pr-karta.pr-zajem { border-color: var(--ok); }
+.pr-karta.pr-nezajem { opacity: .6; }
+.pr-karta p { margin: 6px 0; }
+.pr-hlava { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pr-hlava b { font-size: 16px; margin-right: 4px; }
+.pr-vhodnost { color: var(--ok); letter-spacing: 1px; font-size: 12px; }
+.pr-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; }
+.pr-sloupce h4 { margin: 8px 0 2px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #666); }
+.pr-sloupce ul { margin: 0; padding-left: 18px; }
+.pr-docs { font-size: 14px; }
+.pr-zdroj { font-size: 13px; margin-top: 14px; }

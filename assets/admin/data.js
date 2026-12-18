@@ -55,6 +55,13 @@ export function createData() {
       must(await sb.storage.from("agent-soubory").upload(path, file, { upsert: false, contentType: file.type || undefined }));
       return path;
     },
+    // Příležitosti – veřejné zakázky a poptávky, které najde agent (zapisuje jen agent, tady se mění stav/poznámka).
+    async prilezitosti() {
+      return must(await sb.from("prilezitosti").select("*").order("nalezeno", { ascending: false }).limit(300));
+    },
+    async prilezitostStav(id, patch) {
+      return must(await sb.from("prilezitosti").update({ ...patch, zmeneno: new Date().toISOString() }).eq("id", id).select("id,stav,poznamka").single());
+    },
     async isStaff() {
       const { data } = await sb.from("staff").select("email").limit(1);
       return !!data?.length;

@@ -27,6 +27,9 @@ const TYPY = { fve: "FVE", lps: "LPS", dsps: "DSPS", obecne: "Obecné" };
 const FILTRY = [["aktivni", "Rozpracované"], ["fakturovat", "K fakturaci"], ["platba", "Čeká na platbu"], ["hotove", "Hotové"], ["vse", "Vše"]];
 const VE_FILTRU = { aktivni: ["rozpracovano"], fakturovat: ["predano", "hotovo_ceka"], platba: ["vyfakturovano"], hotove: ["zaplaceno", "nefakturuje_se"] };
 const CTENI = new Set(["/agent/soubor", "/agent/slozka"]); // jen čtení – bez hlášek a bez obnovy přehledu
+const P_STAV = { nova: "Nová", zajem: "Mám zájem", odeslano: "Odesláno", nezajem: "Nezájem" };
+const P_FILTRY = [["otevrene", "Nové a se zájmem"], ["odeslano", "Odesláno"], ["nezajem", "Nezájem"], ["vse", "Vše"]];
+const P_TYP = { fve: "FVE", lps: "LPS", dsps: "DSPS", elektro: "Elektro", jine: "Jiné" };
 const F_STAV = { pripravena: "V konceptech", odeslana: "Odeslaná", zaplacena: "Zaplacená", stornovana: "Stornovaná" };
 const F_TRIDA = { pripravena: "p-st-fakt", odeslana: "p-st-platba", zaplacena: "p-st-ok", stornovana: "p-st-ok" };
 
@@ -37,11 +40,12 @@ export class Kancelar {
     this.el = document.createElement("div");
     this.el.className = "k";
     this.snap = undefined;
-    this.ui = { tab: "zakazky", f: "aktivni", q: "", detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null };
+    this.ui = { tab: "zakazky", pf: "otevrene", f: "aktivni", q: "", detail: null, novaZ: false, novaF: null, vyf: false, kontrola: null };
     this.cekaji = [];      // příkazy čekající na PC
     this.sleduj = new Map(); // id příkazu → {popis, onDone}
     this.listing = new Map(); // "zakázka:cesta" → obsah složky z PC
     this.vyber = new Set();    // "zakázka|cesta" – soubory do předávacího balíčku
+    this.prilez = null;        // příležitosti (tabulka prilezitosti) – null = nenačteno
     this.el.addEventListener("click", (e) => this.onClick(e));
     this.el.addEventListener("submit", (e) => this.onSubmit(e));
     this.el.addEventListener("input", (e) => this.onInput(e));
@@ -52,8 +56,10 @@ export class Kancelar {
   /* ------------------------------------------------------------ data */
   async load() {
     try {
-      const [snap, cek] = await Promise.all([this.D.agentSnapshot(), this.D.cekajici().catch(() => [])]);
+      const [snap, cek, pr] = await Promise.all([this.D.agentSnapshot(), this.D.cekajici().catch(() => []),
+        this.D.prilezitosti ? this.D.prilezitosti().catch(() => this.prilez || []) : Promise.resolve([])]);
       this.snap = snap;
+      this.prilez = pr;
       this.cekaji = cek;
       for (const c of cek) if (!this.sleduj.has(c.id)) this.sleduj.set(c.id, { popis: c.popis });
       if (cek.length) this.hlidej();
@@ -142,8 +148,9 @@ export class Kancelar {
     const pc = !this.snap ? "Agent zatím nic neposlal" : this.online ? `PC běží · data ${pred(this.snap.updated_at)}` : `PC je vypnuté · data z ${new Date(this.snap.updated_at).toLocaleString("cs-CZ")}`;
     const nc = this.cekaji.filter((p) => !CTENI.has(p.cesta)).length;
     const cek = nc ? `<span class="k-ceka">⏳ ${nc} ${nc === 1 ? "změna čeká" : nc < 5 ? "změny čekají" : "změn čeká"} na PC</span>` : "";
-    const tabs = [["zakazky", "Zakázky"], ["faktury", "Faktury"], ["ukoly", "Úkoly"]]
-      .map(([k, l]) => `<button type="button" class="k-tab" data-k="tab" data-v="${k}" aria-pressed="${this.ui.tab === k}">${l}${k === "ukoly" && (this.d.ukoly || []).length ? ` <small>${this.d.ukoly.length}</small>` : ""}</button>`).join("");
+    const pocty = { ukoly: (this.d.ukoly || []).length, prilezitosti: (this.prilez || []).filter((p) => p.stav === "nova").length };
+    const tabs = [["zakazky", "Zakázky"], ["faktury", "Faktury"], ["ukoly", "Úkoly"], ["prilezitosti", "Příležitosti"]]
+      .map(([k, l]) => `<button type="button" class="k-tab" data-k="tab" data-v="${k}" aria-pressed="${this.ui.tab === k}">${l}${pocty[k] ? ` <small>${pocty[k]}</small>` : ""}</button>`).join("");
     const head = `<div class="p-head"><h1>Kancelář</h1>
       <span class="p-pc ${this.online ? "on" : "off"}"><i></i>${esc(pc)}</span>${cek}
       ${this.zalohaInfo()}
@@ -151,6 +158,7 @@ export class Kancelar {
       <button class="btn btn-sm" data-k="refresh">Obnovit</button>
       <button class="btn btn-sm btn-dark" data-k="nova-z">+ Nová zakázka</button></div>
       <nav class="k-tabs">${tabs}</nav>`;
+    if (this.ui.tab === "prilezitosti") return head + this.viewPrilezitosti();
     if (!this.snap) {
       return head + `<div class="panel"><p>Sem se ukládá přehled z agenta na tvém PC. Spusť na PC <b>D:\\AI-Assistant\\NASTAV_WEB_ZAKAZKY.bat</b> – agent pak posílá zakázky, faktury a obsah složek a provádí změny, které tady uděláš.</p></div>`;
     }
@@ -506,6 +514,64 @@ export class Kancelar {
       ${u.length ? `<ul class="k-list">${u.map((x) => this.ukolRadek(x)).join("")}</ul>` : `<p class="p-muted">Žádné otevřené úkoly.</p>`}</section>`;
   }
 
+  /* --------------------------- příležitosti */
+  viewPrilezitosti() {
+    const vse = this.prilez || [];
+    const f = this.ui.pf;
+    const ok = (p) => f === "vse" || (f === "otevrene" ? ["nova", "zajem"].includes(p.stav) : p.stav === f);
+    const lhutaOk = (p) => !p.lhuta || new Date(p.lhuta) > new Date() || p.stav === "odeslano";
+    const seznam = vse.filter((p) => ok(p) && (f !== "otevrene" || lhutaOk(p)))
+      .sort((a, b) => (a.stav === "zajem" ? -1 : 0) - (b.stav === "zajem" ? -1 : 0) || (b.vhodnost || 0) - (a.vhodnost || 0) || String(b.nalezeno).localeCompare(String(a.nalezeno)));
+    const chips = P_FILTRY.map(([k, l]) => `<button type="button" class="k-tab" data-k="pfiltr" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join("");
+    const hledat = this.ceka((p) => p.cesta === "/agent/prilezitosti").length ? `<span class="p-muted">⏳ hledání čeká na PC…</span>`
+      : `<button class="btn btn-sm" data-k="phledat">Hledat teď</button>`;
+    const hlidac = vse.some((p) => p.zdroj === "vz");
+    return `<section class="panel"><div class="k-inline"><h2 style="margin:0">Příležitosti</h2><span class="k-grow"></span>${hledat}</div>
+      <p class="p-muted">Agent jednou za 3 dny projde veřejné zakázky a poptávky, kde se hledá projektant (projekce, ideálně do 100 kWp, bez realizace), a ke každé napíše, co chtějí a co poslat. Nic sám neodesílá.</p>
+      <nav class="k-tabs">${chips}</nav>
+      ${this.prilez === null ? `<p>Načítám…</p>` : seznam.length ? seznam.map((p) => this.prilezitostKarta(p)).join("")
+        : `<p class="p-muted">${vse.length ? "V tomhle filtru nic není." : "Zatím nic – první hledání proběhne, jakmile na PC poběží agent s klíčem k Hlídači státu."}</p>`}
+      ${hlidac ? `<p class="p-muted pr-zdroj">Veřejné zakázky: zdroj <a href="https://www.hlidacstatu.cz/verejnezakazky" target="_blank" rel="noopener">Hlídač státu</a> (CC BY 4.0), shrnutí upravil agent.</p>` : ""}</section>`;
+  }
+
+  prilezitostKarta(p) {
+    const l = p.lhuta ? new Date(p.lhuta) : null;
+    const dni = l ? Math.ceil((l - Date.now()) / 86400000) : null;
+    const lhuta = l ? `<span class="p-chip${dni <= 5 ? " p-chip-0" : ""}">lhůta ${den(p.lhuta)}${dni >= 0 ? ` (${dni} d)` : " – prošla"}</span>` : "";
+    const li = (a) => (a || []).map((x) => `<li>${esc(x)}</li>`).join("");
+    const docs = (p.dokumenty || []).filter((d) => d && /^https?:/i.test(d.url || "")).slice(0, 8)
+      .map((d) => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.nazev || "dokument")}</a>`).join(" · ");
+    const url = /^https?:/i.test(p.url || "") ? p.url : p.zdroj_url;
+    const akce = Object.entries(P_STAV).filter(([k]) => k !== p.stav && k !== "nova")
+      .map(([k, n]) => `<button class="btn btn-sm${k === "zajem" ? " btn-dark" : ""}" data-k="pstav" data-id="${esc(p.id)}" data-v="${k}">${n}</button>`).join("");
+    return `<article class="pr-karta pr-${esc(p.stav)}">
+      <div class="pr-hlava"><b>${esc(p.nazev)}</b>
+        <span class="p-chip">${p.zdroj === "vz" ? "Veřejná zakázka" : "Poptávka / inzerát"}</span>${p.typ && P_TYP[p.typ] ? `<span class="p-chip">${P_TYP[p.typ]}</span>` : ""}
+        ${p.vhodnost ? `<span class="pr-vhodnost" title="Jak sedí (podle agenta)">${"●".repeat(Math.min(5, p.vhodnost))}${"○".repeat(Math.max(0, 5 - p.vhodnost))}</span>` : ""}
+        ${p.stav !== "nova" ? `<span class="p-chip p-chip-pdf">${P_STAV[p.stav]}</span>` : ""}</div>
+      <div class="p-muted">${[p.zadavatel, p.misto, p.hodnota ? kc(p.hodnota) + " bez DPH" : ""].filter(Boolean).map(esc).join(" · ")} ${lhuta}</div>
+      ${p.shrnuti ? `<p>${esc(p.shrnuti)}</p>` : ""}
+      <div class="pr-sloupce">
+        ${(p.pozadavky || []).length ? `<div><h4>Co chtějí</h4><ul>${li(p.pozadavky)}</ul></div>` : ""}
+        ${(p.co_poslat || []).length || p.kam ? `<div><h4>Co poslat</h4><ul>${li(p.co_poslat)}</ul>${p.kam ? `<p><b>Kam:</b> ${esc(p.kam)}</p>` : ""}</div>` : ""}
+      </div>
+      ${docs ? `<p class="pr-docs"><b>Podklady:</b> ${docs}</p>` : ""}
+      <div class="k-inline">${url ? `<a class="btn btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Otevřít zakázku ↗</a>` : ""}
+        ${p.zdroj_url && p.zdroj_url !== url ? `<a class="btn btn-sm" href="${esc(p.zdroj_url)}" target="_blank" rel="noopener">Hlídač státu ↗</a>` : ""}
+        <span class="k-grow"></span>${akce}</div>
+    </article>`;
+  }
+
+  async prilezitostStav(id, stav) {
+    try {
+      const r = await this.D.prilezitostStav(id, { stav });
+      const p = (this.prilez || []).find((x) => x.id === id);
+      if (p) p.stav = r.stav;
+      this.flash(`Označeno: ${P_STAV[stav]}`);
+    } catch (e) { this.flash(e.message || String(e), true); }
+    this.render();
+  }
+
   /* ------------------------------------------------------------ události */
   zavri() {
     if (!this.ui.detail && !this.ui.novaZ && !this.ui.novaF) return;
@@ -550,6 +616,9 @@ export class Kancelar {
     const z = this.ui.detail ? this.zak(this.ui.detail) : null;
     switch (k) {
       case "tab": this.ui.tab = v; return this.render();
+      case "pfiltr": this.ui.pf = v; return this.render();
+      case "pstav": return this.prilezitostStav(t.dataset.id, v);
+      case "phledat": return this.prikaz("/agent/prilezitosti", {}, "Hledat příležitosti");
       case "filtr": this.ui.tab = "zakazky"; this.ui.f = v; return this.render();
       case "refresh": return this.load();
       case "detail": Object.assign(this.ui, { detail: v, vyf: false, kontrola: null, browse: null }); return this.render();
