@@ -271,6 +271,38 @@ ELEKTRO.push(...[
 ELEKTRO.push(["                <p class=\"order-link\"><a href=\"zadani/?sluzba=lps\" class=\"text-link\">Zadat zakázku LPS &rarr;</a></p>",
  "                <p class=\"order-link\"><a href=\"zadani/?sluzba=lps\" class=\"text-link\">Zadat zakázku LPS &rarr;</a></p>\n                <p class=\"order-link\"><a href=\"projekt-hromosvodu/\" class=\"text-link\">Projekt hromosvodu pro rodinný dům &rarr;</a></p>"]);
 
+// Stránky služeb pro vyhledávače, funkční e-mail a telefon v kontaktu, adresa ve strukturovaných datech (26. 12. 2026)
+ELEKTRO.push(...[
+ [
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=fve\" class=\"text-link\">Zadat zakázku FVE &rarr;</a></p>",
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=fve\" class=\"text-link\">Zadat zakázku FVE &rarr;</a></p>\n                <p class=\"order-link\"><a href=\"projekt-fve/\" class=\"text-link\">Projekt FVE – rozsah a cena &rarr;</a></p>"
+ ],
+ [
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=elektro\" class=\"text-link\">Zadat zakázku elektroinstalace &rarr;</a></p>",
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=elektro\" class=\"text-link\">Zadat zakázku elektroinstalace &rarr;</a></p>\n                <p class=\"order-link\"><a href=\"projekt-elektroinstalace/\" class=\"text-link\">Projekt elektroinstalace – rozsah a cena &rarr;</a></p>"
+ ],
+ [
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=smarthome\" class=\"text-link\">Zadat zakázku smart home &rarr;</a></p>",
+  "<p class=\"order-link\"><a href=\"zadani/?sluzba=smarthome\" class=\"text-link\">Zadat zakázku smart home &rarr;</a></p>\n                <p class=\"order-link\"><a href=\"projekt-loxone/\" class=\"text-link\">Projekt Loxone &rarr;</a></p>"
+ ],
+ [
+  "<a href=\"zadani/?sluzba=dwg\" class=\"text-link\">Překreslení do DWG/DXF &rarr;</a><br>",
+  "<a href=\"analyza-rizika/\" class=\"text-link\">Analýza rizika – rozsah a cena &rarr;</a><br><a href=\"prekresleni-do-dwg/\" class=\"text-link\">Překreslení do DWG/DXF &rarr;</a><br>"
+ ],
+ [
+  "<a href=\"#\" class=\"contact-info-val\">projekce@fvsol.cz</a>",
+  "<a href=\"mailto:projekce@fvsol.cz\" class=\"contact-info-val\">projekce@fvsol.cz</a>"
+ ],
+ [
+  "<a href=\"#\" class=\"contact-info-val\">+420 605 783 000</a>",
+  "<a href=\"tel:+420605783000\" class=\"contact-info-val\">+420 605 783 000</a>"
+ ],
+ [
+  "      \"@type\": \"PostalAddress\",\n",
+  "      \"@type\": \"PostalAddress\",\n      \"streetAddress\": \"Dačického 570/22\",\n      \"postalCode\": \"734 01\",\n      \"addressLocality\": \"Karviná\",\n"
+ ]
+]);
+
 test("úvodní stránka = původní web + jen odkazy na zadání zakázky", () => {
   let expected = original;
   for (const [from, to] of [...ADDITIONS, ...SMART_HOME, ...ELEKTRO]) {

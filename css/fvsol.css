@@ -160,3 +160,10 @@
   font-weight: 500;
   line-height: 1.9;
 }
+.unslate_co--site-nav.scrolled .site-nav-ul li a.nav-order {
+  color: #D63447 !important;
+}
+.unslate_co--site-nav.scrolled .site-nav-ul li a.nav-order:hover,
+.unslate_co--site-nav.scrolled .site-nav-ul li a.nav-order:focus {
+  color: #fff !important;
+}

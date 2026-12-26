@@ -43,3 +43,8 @@
   .l-grid, .l-gallery { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 520px) { .l-grid { grid-template-columns: 1fr; } }
+.l-price { border-collapse: collapse; width: 100%; max-width: 820px; margin: 0 0 16px; }
+.l-price th, .l-price td { text-align: left; padding: 12px 16px 12px 0; border-top: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.l-price td { font-weight: 600; text-align: right; padding-right: 0; }
+.l-gap { margin: 16px 0 0; }
+.l-more { margin: 0 0 12px; line-height: 2; }

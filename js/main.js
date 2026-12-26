@@ -1,5 +1,5 @@
 AOS.init({
- 	duration: 800,
+ 	duration: 500,
  	easing: 'ease',
  	once: true,
  	offset: -100
@@ -50,11 +50,13 @@ var siteIstotope = function() {
   $container.imagesLoaded()
   .progress( function() {
     $container.isotope('layout');
-  })
-  .done(function() {
+  });
+
+  // Odkrývání obrázků: každý hned po svém načtení (nečeká se na celé portfolio)
+  (function() {
   	$('.gsap-reveal-img').each(function() {
-			var html = $(this).html();
-			$(this).html('<div class="reveal-wrap"><span class="cover"></span><div class="reveal-content">'+html+'</div></div>');
+			$(this).wrapInner('<div class="reveal-wrap"><div class="reveal-content"></div></div>')
+				.children('.reveal-wrap').prepend('<span class="cover"></span>');
 		});
 
   	var controller = new ScrollMagic.Controller();
@@ -73,17 +75,18 @@ var siteIstotope = function() {
 				var tl2 = new TimelineMax();
 
 
-				setTimeout(function() {
+				var delay = (i % 3) * 80; // jen krátký odstup v rámci řádku
+				$(this).imagesLoaded().always(function() { setTimeout(function() {
 
 					tl2
 						tl2.set(img, {  scale: '2.0', autoAlpha: 1, })
-						.to(cover, 1, { marginLeft: '0', ease:Expo.easeInOut, onComplete() {
+						.to(cover, .45, { marginLeft: '0', ease:Expo.easeInOut, onComplete() {
 							tl2.set(revealContent, { autoAlpha: 1 });
-							tl2.to(cover, 1, { marginLeft: '102%', ease:Expo.easeInOut });
-							tl2.to(img, 2, { scale: '1.0', ease:Expo.easeOut }, '-=1.5');
+							tl2.to(cover, .45, { marginLeft: '102%', ease:Expo.easeInOut });
+							tl2.to(img, .9, { scale: '1.0', ease:Expo.easeOut }, '-=.65');
 						} } )
 
-				}, i * 300);
+				}, delay); });
 
 				
 
@@ -100,7 +103,7 @@ var siteIstotope = function() {
 
 			});
 		}
-  })
+  })();
 
   $('.js-filter').on('click', function(e) {
   	e.preventDefault();
@@ -630,7 +633,7 @@ var animateReveal = function() {
 
 			setTimeout(function() {
 				tl
-					.fromTo(cover, 2, { skewX: 0 }, { xPercent: 101, transformOrigin: "0% 100%", ease:Expo.easeInOut })
+					.fromTo(cover, .9, { skewX: 0 }, { xPercent: 101, transformOrigin: "0% 100%", ease:Expo.easeInOut })
 			}, revealNum * 0);
 			
 			var scene = new ScrollMagic.Scene({
@@ -666,9 +669,9 @@ var animateReveal = function() {
 			setTimeout(function() {
 
 				tl2
-					.to(cover, 1, { marginLeft: '0', ease:Expo.easeInOut, onComplete() {
+					.to(cover, .5, { marginLeft: '0', ease:Expo.easeInOut, onComplete() {
 						tl2.set(revealContent, { x: 0 });
-						tl2.to(cover, 1, { marginLeft: '102%', ease:Expo.easeInOut });
+						tl2.to(cover, .5, { marginLeft: '102%', ease:Expo.easeInOut });
 					} } )
 			}, heroNum * 0 );
 
