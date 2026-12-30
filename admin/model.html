@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>3D model | FVSOL</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://mkfnxysnamantwyftjbk.supabase.co; font-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <link rel="icon" href="icons/kancelar.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="3D model">
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/admin/model.css">
+</head>
+<body>
+  <header class="m-head">
+    <h1 id="nazev">3D model</h1>
+    <nav class="m-nast" id="nastroje" aria-label="Nástroje" hidden>
+      <button type="button" data-p="vrstvy" aria-pressed="false">Vrstvy</button>
+      <button type="button" data-p="kusovnik" aria-pressed="false">Kusovník</button>
+      <button type="button" data-p="rez" aria-pressed="false">Řez</button>
+      <button type="button" data-p="mereni" aria-pressed="false">Měřit</button>
+    </nav>
+    <button type="button" class="m-soubor" id="soubory">Soubory</button>
+  </header>
+  <main class="m-main">
+    <canvas id="platno" aria-label="3D model, otáčení jedním prstem, posun a přiblížení dvěma"></canvas>
+    <div class="m-kota" id="kota" hidden></div>
+    <div class="m-pohledy" id="pohledy" role="group" aria-label="Pohledy" hidden>
+      <button type="button" data-v="iso">3D</button>
+      <button type="button" data-v="shora">Shora</button>
+      <button type="button" data-v="s">S</button>
+      <button type="button" data-v="v">V</button>
+      <button type="button" data-v="j">J</button>
+      <button type="button" data-v="z">Z</button>
+    </div>
+    <aside class="m-panel" id="panel" hidden></aside>
+    <section class="m-info" id="info" aria-live="polite" hidden></section>
+    <section class="m-start" id="start"><p>Načítám…</p></section>
+  </main>
+  <input type="file" id="vyber" accept=".glb,model/gltf-binary,application/octet-stream" hidden>
+  <script type="module" src="../assets/admin/model.js"></script>
+</body>
+</html>
