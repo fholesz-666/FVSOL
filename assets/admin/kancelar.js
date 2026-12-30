@@ -359,10 +359,10 @@ export class Kancelar {
     const ext = (n.split(".").pop() || "").toLowerCase();
     const vyb = this.vyber.has(`${z.id}|${r}`);
     return `<li class="${vyb ? "k-sel" : ""}">
-      <div class="k-file"><label class="k-pick" title="Vybrat do předávacího balíčku"><input type="checkbox" data-k="vyber" data-r="${er}" ${vyb ? "checked" : ""}></label><span class="k-fn" title="${er}">${ext === "pdf" ? "📄" : ["dwg", "dxf"].includes(ext) ? "📐" : ["jpg", "jpeg", "png"].includes(ext) ? "🖼" : "📎"} ${esc(n)}</span>
+      <div class="k-file"><label class="k-pick" title="Vybrat do předávacího balíčku"><input type="checkbox" data-k="vyber" data-r="${er}" ${vyb ? "checked" : ""}></label><span class="k-fn" title="${er}">${ext === "pdf" ? "📄" : ["dwg", "dxf"].includes(ext) ? "📐" : ["jpg", "jpeg", "png"].includes(ext) ? "🖼" : ext === "glb" ? "🧊" : "📎"} ${esc(n)}</span>
         <span class="p-muted">${[m ? den(m) : "", s ? Math.max(1, Math.round(s / 1024)) + " kB" : "", r.includes("/") && !this.ui.browse ? esc(r.split("/").slice(0, -1).join(" / ")) : ""].filter(Boolean).join(" · ")}</span></div>
       <div class="k-fa">
-        <button type="button" class="btn btn-xs" data-k="nahled" data-r="${er}" data-n="${esc(n)}">${["dwg", "dxf"].includes(ext) ? "Stáhnout" : "Zobrazit"}</button>
+        <button type="button" class="btn btn-xs" data-k="nahled" data-r="${er}" data-n="${esc(n)}">${["dwg", "dxf"].includes(ext) ? "Stáhnout" : ext === "glb" ? "Otevřít 3D" : "Zobrazit"}</button>
         <a class="btn btn-xs p-ghost" href="${esc(fvsol(`soubor/${z.id}/${r}`))}" title="Otevře soubor na PC">Na PC</a>
         <button type="button" class="btn btn-xs p-ghost" data-k="kontrola" data-r="${er}">Kontrola</button>
         <label class="btn btn-xs p-ghost k-up">Nahrát opravu<input type="file" data-k="oprava" data-r="${er}" data-n="${esc(n)}" hidden></label>
@@ -601,7 +601,9 @@ export class Kancelar {
     await this.prikaz("/agent/soubor", data, `Náhled: ${popis}`, async (p) => {
       if (p.stav !== "hotovo") { w?.close(); return; }
       try {
-        const url = await this.D.agentUrl(p.vysledek.cesta);
+        let url = await this.D.agentUrl(p.vysledek.cesta);
+        // model GLB prohlížeč sám neukáže – otevře se ve vlastním 3D prohlížeči
+        if (/\.glb$/i.test(data.r || "")) url = new URL(`model.html#${new URLSearchParams({ u: url, n: popis })}`, location.href).href;
         if (w && !w.closed) w.location.href = url;
         else window.location.assign(url);
       } catch (e) { w?.close(); this.flash(e.message, true); }
