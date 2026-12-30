@@ -7,10 +7,13 @@ import {
 import { unb64 } from "./glb.js";
 
 const ZDROJ = "https://mkfnxysnamantwyftjbk.supabase.co/storage/v1/object/sign/agent-soubory/";
-const PORADI = ["HVI vodiče", "Dráty a svody", "Jímače", "Držáky a svorky", "Uzemnění", "Stávající hromosvod", "Antény a technika", "Budova", "Okolní budovy", "Body úderu blesku"];
+const PORADI = ["HVI vodiče", "Dráty a svody", "Jímače", "Držáky a svorky", "Uzemnění", "Dostatečná vzdálenost s", "Koncovky HVI", "Chráněný prostor", "Stávající hromosvod", "Antény a technika", "Budova", "Okolní budovy", "Body úderu blesku", "Obrysy pro výpočet"];
 const TENKE = new Set(["HVI vodiče", "Dráty a svody", "Uzemnění"]);
 const HROMOSVOD = new Set(["HVI vodiče", "Dráty a svody", "Jímače", "Držáky a svorky", "Uzemnění"]);
-const VEDLEJSI = new Set(["Okolní budovy", "Body úderu blesku"]);
+// průhledné objemy z výpočtu: jen se zobrazují, klepnutí jde skrz ně na prvek uvnitř
+const OBJEMY = new Map([["Dostatečná vzdálenost s", 0.3], ["Koncovky HVI", 0.35], ["Chráněný prostor", 0.16]]);
+const SKRYTE_NA_ZACATKU = ["Body úderu blesku", "Obrysy pro výpočet"];
+const VEDLEJSI = new Set(["Okolní budovy", ...SKRYTE_NA_ZACATKU, ...OBJEMY.keys()]);
 const MAX_ULOZENO = 6;
 
 const $ = (id) => document.getElementById(id);
@@ -135,7 +138,7 @@ function postav(data) {
   rovina.constant = 1e9;
   for (const g of data.groups) {
     const p = unb64(g.p, Float32Array), i = unb64(g.i, Uint32Array), q = g.q ? unb64(g.q, Int8Array) : null;
-    const [r, gg, b, a = 1] = g.c;
+    const [r, gg, b] = g.c, objem = OBJEMY.has(g.cat), a = OBJEMY.get(g.cat) ?? g.c[3] ?? 1;
     const mat = new MeshLambertMaterial({ color: new Color().setRGB(r, gg, b, "srgb"), side: DoubleSide, flatShading: true, clippingPlanes: [rovina], transparent: a < 1, opacity: a, depthWrite: a >= 1, polygonOffset: !q, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     if (q) rozsir(mat, 0.9);
     const mesh = new Mesh(geometrie(p, q, i), mat);
@@ -143,14 +146,14 @@ function postav(data) {
     const s = { mesh, cat: g.cat, r: g.r, p, q, i, hrany: null };
     mesh.userData.s = s;
     scena.add(mesh);
-    if (!q && g.cat !== "Body úderu blesku" && i.length / 3 < 40000) {
+    if (!q && !objem && g.cat !== "Body úderu blesku" && i.length / 3 < 40000) {
       const tmava = r + gg + b < 0.5;
       s.hrany = new LineSegments(new EdgesGeometry(mesh.geometry, 28), new LineBasicMaterial({ color: tmava ? 0x6b7278 : 0x33383d, transparent: true, opacity: g.cat === "Okolní budovy" ? 0.25 : 0.55, clippingPlanes: [rovina] }));
       scena.add(s.hrany);
     }
     site.push(s);
   }
-  if (data.items.some((x) => !VEDLEJSI.has(x.c))) skryte.add("Body úderu blesku");
+  if (data.items.some((x) => !VEDLEJSI.has(x.c))) SKRYTE_NA_ZACATKU.forEach((c) => skryte.add(c));
   const hlavni = data.items.filter((x) => !VEDLEJSI.has(x.c));
   box = obalka(hlavni.length ? hlavni : data.items);
   // záběr podle hlavní budovy, ať ho nerozhodí drát na sousedním domě
@@ -210,7 +213,7 @@ function prvekTroj(s, troj) { // r = [konec, prvek, konec, prvek, …]
 
 const paprsek = new Raycaster();
 function zasah(x, y) {
-  const w = platno.clientWidth, h = platno.clientHeight, cile = site.filter((s) => s.mesh.visible).map((s) => s.mesh);
+  const w = platno.clientWidth, h = platno.clientHeight, cile = site.filter((s) => s.mesh.visible && !(OBJEMY.has(s.cat) && !(stav.mereni && s.cat === "Dostatečná vzdálenost s"))).map((s) => s.mesh);
   const jeden = (dx, dy) => {
     paprsek.setFromCamera(new Vector2(((x + dx) / w) * 2 - 1, 1 - ((y + dy) / h) * 2), kamera);
     return paprsek.intersectObjects(cile, false).find((z) => rovina.distanceToPoint(z.point) >= 0);

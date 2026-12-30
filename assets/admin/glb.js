@@ -57,6 +57,8 @@ export function convert(buf, name) {
         len: (c['buildingsystems.kernel.flowsegment.length'] || 0) / 1000, cable: c['entityType'] === 'CableSegment', order: i};
       const P = path.join('/');
       it.cat = /Bod úderu|Křivka úderu/.test(it.name) ? 'Body úderu blesku'
+        : /dostatečné vzdálenosti/.test(it.name) ? 'Dostatečná vzdálenost s' : /oblasti koncovky/.test(it.name) ? 'Koncovky HVI'
+        : /Chráněný objem/.test(it.name) ? 'Chráněný prostor' : /Riziková oblast|obrys budovy/.test(it.name) ? 'Obrysy pro výpočet'
         : /Zemnic/.test(P) ? 'Uzemnění' : it.code && /HVI long|HVI light|HVI power/i.test(it.name) && it.cable ? 'HVI vodiče'
         : it.cable ? 'Dráty a svody' : /Jímac/.test(P) ? 'Jímače'
         : /Ochrana|ochrana/.test(P) ? 'Držáky a svorky' : /Rozpěrka/.test(it.name) ? 'Držáky a svorky' : LAYER(it.layer);
